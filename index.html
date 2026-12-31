@@ -27,415 +27,180 @@
   <link rel="icon" type="image/png" sizes="512x512" href="assets/novaryn-favicon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Inter + JetBrains Mono come from the design system's token sheet; Archivo (variable
-       width + weight) is what the display headings are set in. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Archivo:wdth,wght@75..125,400..800&display=swap">
-  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css?v=10">
 </head>
-<body>
+<body class="nv">
 
-  <!-- ===== Header ===== -->
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="logo" href="#top">
-        <img src="assets/logo-mark.png" alt="Novaryn" width="26" height="26">
-        <span class="logo-word">Novaryn</span>
-      </a>
+<header class="nv-head" data-ref="Head">
+<div class="nv-bar">
+<a class="nv-logo" href="#top"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 1024 1024"><path d="M512 152A360 360 0 1 0 872 512" fill="none" stroke="#0a0a0a" stroke-width="115" stroke-linecap="round"/><circle cx="771" cy="253" r="130" fill="#017346"/></svg><span>Novaryn</span></a>
+<nav class="nv-nav" aria-label="Primary">
+<a class="nv-link" href="#services" aria-current="false" data-nav="services">Services</a>
+<a class="nv-link" href="#work" aria-current="false" data-nav="work">Work</a>
+<a class="nv-link" href="#products" aria-current="false" data-nav="products">Products</a>
+<a class="nv-link" href="#process" aria-current="false" data-nav="process">Process</a>
+<a class="nv-link" href="#contact" aria-current="false" data-nav="contact">Contact</a>
+</nav>
+<div class="nv-space"></div>
+<a class="nv-btn nv-primary" href="#contact">Start a project</a>
+<button class="nv-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nv-mobile" data-menu><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h14M3 14h14"/></svg></button>
+</div>
+<nav id="nv-mobile" class="nv-mobile" aria-label="Mobile">
+<a href="#services">Services</a>
+<a href="#work">Work</a>
+<a href="#products">Products</a>
+<a href="#process">Process</a>
+<a href="#contact">Contact</a>
+</nav>
+</header>
 
-      <nav class="main-nav" aria-label="Primary">
-        <a href="#services" class="nav-link">Services</a>
-        <a href="#work" class="nav-link">Work</a>
-        <a href="#products" class="nav-link">Products</a>
-        <a href="#process" class="nav-link">Process</a>
-        <a href="#contact" class="nav-link">Contact</a>
-      </nav>
+<main>
+<section id="top" class="nv-hero">
+<canvas class="nv-stage nv-fill" data-ref="Hero" role="img" aria-label="A city that starts as an architect’s ink drawing on the left and becomes a real model on the right, in wood and plaster, with trees, a canal, traffic and people around a ball of green moss. Click to make the ball jump there and build that part of the drawing. Move the cursor to build what it passes over and to move the sun. Drag to spin the city."></canvas>
+<div class="nv-herotext">
+<div class="nv-badge"><i class="nv-pulse"></i><span><strong>98.5%</strong> client acquisition</span></div>
+<h1 class="nv-h1 nv-h1a">
+<span>Architecting</span>
+<span>your digital</span>
+<span>reality<span>.</span></span>
+</h1>
+<p class="nv-lede">We craft high-performance digital architectures that drive growth. Our platforms are built for structure, speed, and conversion.</p>
+<div class="nv-heroacts">
+<a class="nv-btn nv-primary" href="#contact">Start a project</a>
+<a class="nv-btn nv-plain" href="#services">Explore services</a>
+</div>
+<p class="nv-hint">Tap or click. The city grows where the dot lands.</p>
+</div>
+</section>
 
-      <div class="header-right">
-        <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav">
-          <span></span><span></span><span></span>
-        </button>
-        <a href="https://wa.me/923207203369" target="_blank" rel="noopener" class="btn btn-primary" data-magnet="4">Start a project</a>
-      </div>
-    </div>
+<div class="nv-ticker">
+<div class="nv-run">
+<div><span>Websites that perform</span><i class="nv-dot"></i><span>Systems that scale</span><i class="nv-dot"></i><span>Automation that saves hours</span><i class="nv-dot"></i><span>Infrastructure you can trust</span><i class="nv-dot"></i><span>Design with discipline</span><i class="nv-dot"></i><span>Architecture that holds up</span><i class="nv-dot"></i><span>Support that doesn’t disappear</span><i class="nv-dot"></i></div>
+<div aria-hidden="true"><span>Websites that perform</span><i class="nv-dot"></i><span>Systems that scale</span><i class="nv-dot"></i><span>Automation that saves hours</span><i class="nv-dot"></i><span>Infrastructure you can trust</span><i class="nv-dot"></i><span>Design with discipline</span><i class="nv-dot"></i><span>Architecture that holds up</span><i class="nv-dot"></i><span>Support that doesn’t disappear</span><i class="nv-dot"></i></div>
+</div>
+</div>
 
-    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile" hidden>
-      <a href="#services">Services</a>
-      <a href="#work">Work</a>
-      <a href="#products">Products</a>
-      <a href="#process">Process</a>
-      <a href="#contact">Contact</a>
-    </nav>
-  </header>
+<section id="services" class="nv-svc">
+<h2 class="nv-h2">Every layer of your digital presence</h2>
+<div class="nv-svclist">
+<button class="nv-row" type="button" aria-pressed="true" data-pick="svc:0"><i></i><span><span class="nv-rowname">Digital Platforms</span><span class="nv-rowtext">High-performance sites and web apps engineered for speed, stability, and conversion.</span></span></button>
+<button class="nv-row" type="button" aria-pressed="false" data-pick="svc:1"><i></i><span><span class="nv-rowname">Brand Systems</span><span class="nv-rowtext">Identity, guidelines, and design languages that stay coherent across every touchpoint.</span></span></button>
+<button class="nv-row" type="button" aria-pressed="false" data-pick="svc:2"><i></i><span><span class="nv-rowname">E-Commerce Architecture</span><span class="nv-rowtext">Storefronts built for structure and speed, with checkout flows that actually convert.</span></span></button>
+<button class="nv-row" type="button" aria-pressed="false" data-pick="svc:3"><i></i><span><span class="nv-rowname">Product &amp; UX</span><span class="nv-rowtext">Interfaces designed around how your customers behave, not how your org chart looks.</span></span></button>
+</div>
+<canvas class="nv-stage nv-svcstage" data-ref="Services" role="img" aria-label="A tabletop model that rebuilds itself for each service: a web platform, a brand mark, a shop, an app flow. The green dot moves through it the way a customer would. Drag to turn."></canvas>
+</section>
 
-  <main>
-    <!-- ===== Hero ===== -->
-    <section class="hero" id="top">
-      <div class="hero-orbs" aria-hidden="true">
-        <div class="orb orb-a"></div>
-        <div class="orb orb-b"></div>
-        <div class="orb orb-c"></div>
-      </div>
-      <canvas class="hero-canvas" aria-hidden="true"></canvas>
+<section class="nv-work" id="work">
+<div class="nv-workhead">
+<h2 class="nv-h2">Built for structure, measured in growth</h2>
+<dl class="nv-figures">
+<div><dt>Brands worldwide</dt><dd data-ref="N0">40+</dd></div>
+<div><dt>Client acquisition</dt><dd class="nv-lit" data-ref="N1">98.5%</dd></div>
+<div><dt>Years architecting</dt><dd data-ref="N2">6+</dd></div>
+<div><dt>Projects delivered</dt><dd data-ref="N3">120+</dd></div>
+</dl>
+</div>
+<canvas class="nv-stage" data-ref="Work" role="img" aria-label="Screens of Picsly, Holodeck and Amaryn glowing inside a dark model city. Choose a project and the camera flies to it."></canvas>
+<div class="nv-cases">
+<div class="nv-case" data-case="0"><h3><button type="button" aria-pressed="true" data-pick="work:0">Picsly</button></h3><p>Browser-native image compression. Nothing leaves the device: 0 uploads, 100% on-device.</p><a class="nv-out" href="https://picsly.netlify.app" target="_blank" rel="noopener">Visit Picsly</a></div>
+<div class="nv-case" data-case="1"><h3><button type="button" aria-pressed="false" data-pick="work:1">Holodeck</button></h3><p>Hand-tracked hologram window. Two-hand webcam tracking at 60 fps.</p><a class="nv-out" href="https://holodeck-five.vercel.app" target="_blank" rel="noopener">Visit Holodeck</a></div>
+<div class="nv-case" data-case="2"><h3><button type="button" aria-pressed="false" data-pick="work:2">Amaryn</button></h3><p>Prayer times, Qibla and the full Quran. All 114 surahs, readable offline.</p><a class="nv-out" href="https://amaryn.vercel.app" target="_blank" rel="noopener">Visit Amaryn</a></div>
+</div>
+</section>
 
-      <div class="hero-inner">
-        <div class="hero-grid">
-          <div class="hero-copy">
-            <div class="hero-badge" data-reveal>
-              <span class="pulse-dot" aria-hidden="true">
-                <span class="pulse-ring"></span>
-                <span class="pulse-core"></span>
-              </span>
-              <span class="hero-badge-text">
-                <strong data-count="98.5" data-suffix="%" data-decimals="1">98.5%</strong> client acquisition
-              </span>
-            </div>
+<section class="nv-books" id="products">
+<div class="nv-bookshead">
+<h2 class="nv-h2">Built once, useful to everyone</h2>
+<p>Ebooks and tools that pack what we learn building platforms into something you can put to work the same day. <a href="products.html">Browse products</a></p>
+</div>
+<div class="nv-bookgrid">
+<article class="nv-bookcard">
+<div class="nv-bookstage nv-mentor" data-ref="B0">
+<div class="nv-3d nv-book">
+<div class="nv-bookshadow"></div>
+<div class="nv-bookback"></div>
+<div class="nv-bookedge"></div>
+<div class="nv-booktop"></div>
+<div class="nv-bookspine"><span>The Mentor Mindset</span></div>
+<div class="nv-bookpage"><strong>Inside</strong><span>9 chapters, 3 parts</span><span>48 pages</span><span>30-day challenge included</span><span>Print-ready PDF</span></div>
+<div class="nv-cover nv-3d"><img src="assets/mentor-mindset-cover.webp" alt="Cover of The Mentor Mindset" draggable="false"><div class="nv-booklining"></div></div>
+</div>
+</div>
+<div class="nv-booktext">
+<h3>The Mentor Mindset</h3>
+<p>How the Best Leaders Think, Grow, and Multiply the People Around Them</p>
+<div class="nv-price">$14.99</div>
+<div class="nv-buy"><a class="nv-btn nv-primary" href="https://novarynn.gumroad.com/l/thementorsmindset" target="_blank" rel="noopener">Buy the ebook</a><button class="nv-btn nv-plain" type="button" aria-pressed="false" data-book="0">Look inside</button></div>
+</div>
+</article>
+<article class="nv-bookcard">
+<div class="nv-bookstage nv-tax" data-ref="B1">
+<div class="nv-3d nv-book">
+<div class="nv-bookshadow"></div>
+<div class="nv-bookback"></div>
+<div class="nv-bookedge"></div>
+<div class="nv-booktop"></div>
+<div class="nv-bookspine"><span>The Gig Driver’s Tax Playbook</span></div>
+<div class="nv-bookpage"><strong>Inside</strong><span>11 chapters, 4 parts</span><span>58 pages</span><span>3 appendices</span><span>Print-ready PDF</span></div>
+<div class="nv-cover nv-3d"><img src="assets/gig-drivers-tax-playbook-cover.webp" alt="Cover of The Gig Driver’s Tax Playbook" draggable="false"><div class="nv-booklining"></div></div>
+</div>
+</div>
+<div class="nv-booktext">
+<h3>The Gig Driver’s Tax Playbook</h3>
+<p>Every Deduction, Credit, and Form You’re Owed as an Uber, Lyft, DoorDash, or Instacart Driver</p>
+<div class="nv-price">$9.99</div>
+<div class="nv-buy"><a class="nv-btn nv-primary" href="https://novarynn.gumroad.com/l/TheGigDriversTaxPlaybook" target="_blank" rel="noopener">Buy the ebook</a><button class="nv-btn nv-plain" type="button" aria-pressed="false" data-book="1">Look inside</button></div>
+</div>
+</article>
+</div>
+</section>
 
-            <h1 class="hero-title" data-reveal data-delay="60">Architecting your digital reality<span class="accent-dot">.</span></h1>
+<section id="process" class="nv-proc">
+<h2 class="nv-h2 nv-prochead">From first call to shipped reality</h2>
+<div class="nv-procwrap"><div class="nv-procstage"><canvas class="nv-stage nv-fill" data-ref="Process" role="img" aria-label="One plot of land at four moments: a surveyed contour model, a floor plan, a building site and a finished city. Drag to turn."></canvas></div></div>
+<div class="nv-procsteps">
+<button class="nv-step" type="button" data-ref="Step0" aria-pressed="true" data-pick="step:0"><span class="nv-num">1</span><span class="nv-steptext"><span class="nv-stepname">Discover</span><span class="nv-stepinfo">We map your market, your customers, and what your digital presence has to do for the business.</span></span></button>
+<button class="nv-step" type="button" data-ref="Step1" aria-pressed="false" data-pick="step:1"><span class="nv-num">2</span><span class="nv-steptext"><span class="nv-stepname">Architect</span><span class="nv-stepinfo">Structure before surface. Information architecture, technical stack, and conversion paths — decided on paper first.</span></span></button>
+<button class="nv-step" type="button" data-ref="Step2" aria-pressed="false" data-pick="step:2"><span class="nv-num">3</span><span class="nv-steptext"><span class="nv-stepname">Build</span><span class="nv-stepinfo">Design and engineering in one room. You see working software weekly, not a big reveal at the end.</span></span></button>
+<button class="nv-step" type="button" data-ref="Step3" aria-pressed="false" data-pick="step:3"><span class="nv-num">4</span><span class="nv-steptext"><span class="nv-stepname">Scale</span><span class="nv-stepinfo">Launch is the starting line. We measure, tune, and grow what we shipped alongside your team.</span></span></button>
+</div>
+</section>
 
-            <p class="hero-lede" data-reveal data-delay="140">We craft high-performance digital architectures that drive growth. Our platforms are built for structure, speed, and conversion.</p>
+<section class="nv-contact" id="contact">
+<canvas class="nv-stage nv-mat" data-ref="Contact" role="img" aria-label="A green cutting mat under a lamp. The brand name you type is built on it in white blocks."></canvas>
+<div class="nv-contactin">
+<h2 class="nv-contacthead">Your digital reality is next</h2>
+<div class="nv-matslot" data-ref="Slot"></div>
+<div class="nv-card">
+<p class="nv-cardintro">Tell us what you’re building. We’ll tell you how we’d structure it.</p>
+<div class="nv-brandfield"><label class="nv-label" for="nv-brand">Your brand</label><input class="nv-input" id="nv-brand" type="text" maxlength="26" autocomplete="organization" placeholder="Type it and watch it get built"></div>
+<div class="nv-needs" role="group" aria-label="What you need"><div class="nv-label">What you need</div><div class="nv-chips">
+<button class="nv-chip" type="button" aria-pressed="false" data-need="0">Digital platform</button>
+<button class="nv-chip" type="button" aria-pressed="false" data-need="1">Brand system</button>
+<button class="nv-chip" type="button" aria-pressed="false" data-need="2">Online store</button>
+<button class="nv-chip" type="button" aria-pressed="false" data-need="3">Product &amp; UX</button>
+</div></div>
+<a class="nv-btn nv-primary" data-wa href="https://wa.me/923207203369?text=Hi%20Novaryn%2C%20I%E2%80%99d%20like%20to%20start%20a%20project." target="_blank" rel="noopener">Start a project</a>
+<p class="nv-preview">Opens WhatsApp with this message, ready to edit: <span>“<span data-message>Hi Novaryn, I’d like to start a project.</span>”</span></p>
+</div>
+</div>
+</section>
+</main>
 
-            <div class="hero-actions" data-reveal data-delay="220">
-              <a href="https://wa.me/923207203369" target="_blank" rel="noopener" class="btn btn-primary btn-lg" data-magnet="6">Start a project<span class="btn-glyph" aria-hidden="true">→</span></a>
-              <a href="#services" class="btn btn-secondary btn-lg" data-magnet="6">Explore services</a>
-            </div>
+<footer class="nv-footer">
+<div class="nv-footin">
+<div class="nv-footabout"><div class="nv-logo"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 1024 1024"><path d="M512 152A360 360 0 1 0 872 512" fill="none" stroke="#ffffff" stroke-width="115" stroke-linecap="round"/><circle cx="771" cy="253" r="130" fill="#17b26a"/></svg>Novaryn</div><p>High-performance digital architectures, built for structure, speed, and conversion.</p></div>
+<nav class="nv-footnav" aria-label="Site"><a class="nv-foot" href="#services">Services</a><a class="nv-foot" href="#work">Work</a><a class="nv-foot" href="products.html">Products</a><a class="nv-foot" href="#process">Process</a></nav>
+<nav class="nv-footnav" aria-label="Contact and social"><a class="nv-foot" href="https://wa.me/923207203369" target="_blank" rel="noopener">+92 320 7203369</a><a class="nv-foot" href="https://www.linkedin.com/company/novarynstudios" target="_blank" rel="noopener">LinkedIn</a><a class="nv-foot" href="https://www.instagram.com/novaryn.labs/" target="_blank" rel="noopener">Instagram</a></nav>
+</div>
+<div class="nv-legal">© 2026 Novaryn. All rights reserved.</div>
+</footer>
 
-            <p class="hero-hint" data-reveal data-delay="300">Move your cursor — the field responds</p>
-          </div>
-
-          <div class="hero-figure" data-reveal data-delay="180" aria-hidden="true">
-            <div class="ring ring-1"></div>
-            <div class="ring ring-2"></div>
-            <div class="ring ring-3"></div>
-            <div class="ring-spin ring-spin-a"></div>
-            <div class="ring-spin ring-spin-b"></div>
-            <canvas class="figure-canvas"></canvas>
-            <div class="crosshair-v"></div>
-            <div class="crosshair-h"></div>
-            <div class="figure-core-wrap"><div class="figure-core"></div></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== Value-prop marquee ===== -->
-    <div class="marquee-band" aria-label="What we deliver">
-      <div class="marquee-track">
-        <div class="marquee-group">
-          <span class="marquee-item">Websites that perform</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Systems that scale</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Automation that saves hours</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Infrastructure you can trust</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Design with discipline</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Architecture that holds up</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Support that doesn’t disappear</span><span class="marquee-dot"></span>
-        </div>
-        <!-- Duplicate half: the -50% keyframe needs two identical groups to loop seamlessly. -->
-        <div class="marquee-group" aria-hidden="true">
-          <span class="marquee-item">Websites that perform</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Systems that scale</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Automation that saves hours</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Infrastructure you can trust</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Design with discipline</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Architecture that holds up</span><span class="marquee-dot"></span>
-          <span class="marquee-item">Support that doesn’t disappear</span><span class="marquee-dot"></span>
-        </div>
-      </div>
-    </div>
-
-    <!-- ===== Services ===== -->
-    <section class="section" id="services">
-      <div class="section-head" data-reveal>
-        <div class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span class="eyebrow-text">What we build</span>
-        </div>
-        <h2 class="section-title">Every layer of your digital presence</h2>
-      </div>
-
-      <div class="grid-2">
-        <div class="service-card" data-reveal data-magnet="5">
-          <div class="service-card-top">
-            <span class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>
-              </svg>
-            </span>
-            <span class="service-num">01</span>
-          </div>
-          <h3>Digital Platforms</h3>
-          <p>High-performance sites and web apps engineered for speed, stability, and conversion.</p>
-        </div>
-
-        <div class="service-card" data-reveal data-delay="80" data-magnet="5">
-          <div class="service-card-top">
-            <span class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/>
-              </svg>
-            </span>
-            <span class="service-num">02</span>
-          </div>
-          <h3>Brand Systems</h3>
-          <p>Identity, guidelines, and design languages that stay coherent across every touchpoint.</p>
-        </div>
-
-        <div class="service-card" data-reveal data-delay="160" data-magnet="5">
-          <div class="service-card-top">
-            <span class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
-              </svg>
-            </span>
-            <span class="service-num">03</span>
-          </div>
-          <h3>E-Commerce Architecture</h3>
-          <p>Storefronts built for structure and speed, with checkout flows that actually convert.</p>
-        </div>
-
-        <div class="service-card" data-reveal data-delay="240" data-magnet="5">
-          <div class="service-card-top">
-            <span class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>
-              </svg>
-            </span>
-            <span class="service-num">04</span>
-          </div>
-          <h3>Product &amp; UX</h3>
-          <p>Interfaces designed around how your customers behave, not how your org chart looks.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== Metrics ===== -->
-    <section class="metrics">
-      <div class="metrics-grid">
-        <div class="metric" data-reveal>
-          <div class="metric-num"><span data-count="40" data-suffix="+">40+</span></div>
-          <div class="metric-label">Brands worldwide</div>
-        </div>
-        <div class="metric" data-reveal data-delay="80">
-          <div class="metric-num metric-num-accent"><span data-count="98.5" data-suffix="%" data-decimals="1">98.5%</span></div>
-          <div class="metric-label">Client acquisition</div>
-        </div>
-        <div class="metric" data-reveal data-delay="160">
-          <div class="metric-num"><span data-count="6" data-suffix="+">6+</span></div>
-          <div class="metric-label">Years architecting</div>
-        </div>
-        <div class="metric" data-reveal data-delay="240">
-          <div class="metric-num"><span data-count="120" data-suffix="+">120+</span></div>
-          <div class="metric-label">Projects delivered</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== Work ===== -->
-    <section class="section" id="work">
-      <div class="section-head" data-reveal>
-        <div class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span class="eyebrow-text">Selected work</span>
-        </div>
-        <h2 class="section-title">Built for structure, measured in growth</h2>
-      </div>
-
-      <a class="work-feature" href="https://picsly.netlify.app" target="_blank" rel="noopener" data-reveal data-magnet="4">
-        <div class="work-feature-grid">
-          <div class="work-feature-body">
-            <div class="tag-live">
-              <span class="tag-live-dot" aria-hidden="true"></span>
-              <span>Live product</span>
-            </div>
-            <h3>Picsly</h3>
-            <p>Browser-native image compression. Nothing leaves the device — the whole pipeline runs client-side.</p>
-            <div class="work-stats">
-              <div>
-                <div class="stat-value">0</div>
-                <div class="stat-label">uploads</div>
-              </div>
-              <div>
-                <div class="stat-value stat-value-accent">100%</div>
-                <div class="stat-label">on-device</div>
-              </div>
-            </div>
-            <div class="work-cta">Visit picsly<span class="btn-glyph" aria-hidden="true">↗</span></div>
-          </div>
-          <div class="work-visual">
-            <canvas class="work-canvas" aria-hidden="true"></canvas>
-            <div class="work-hint" aria-hidden="true">Drag your cursor through it</div>
-          </div>
-        </div>
-      </a>
-
-      <div class="grid-2 work-mini-grid">
-        <a class="work-mini" href="https://holodeck-five.vercel.app" target="_blank" rel="noopener" data-reveal data-magnet="5">
-          <h3>Holodeck<span class="work-go" aria-hidden="true">↗</span></h3>
-          <p>Hand-tracked hologram window</p>
-          <div class="mini-metric">
-            <span class="big-accent">60<span class="stat-unit">fps</span></span>
-            <span class="mini-label">two-hand webcam tracking</span>
-          </div>
-        </a>
-        <a class="work-mini" href="https://amaryn.vercel.app" target="_blank" rel="noopener" data-reveal data-delay="90" data-magnet="5">
-          <h3>Amaryn<span class="work-go" aria-hidden="true">↗</span></h3>
-          <p>Prayer times, Qibla and the full Quran</p>
-          <div class="mini-metric">
-            <span class="big-accent">114</span>
-            <span class="mini-label">surahs, readable offline</span>
-          </div>
-        </a>
-      </div>
-    </section>
-
-    <!-- ===== Products ===== -->
-    <section class="section" id="products">
-      <div class="section-head" data-reveal>
-        <div class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span class="eyebrow-text">Products</span>
-        </div>
-        <h2 class="section-title">Built once, useful to everyone</h2>
-      </div>
-
-      <a class="product-teaser" href="products.html" data-reveal>
-        <div class="product-teaser-grid">
-          <div class="product-body">
-            <div class="tag-live">
-              <span class="tag-live-dot" aria-hidden="true"></span>
-              <span>Two ebooks out now</span>
-            </div>
-            <h3>The Novaryn shelf</h3>
-            <p class="product-teaser-lede">Ebooks and tools that pack what we learn building platforms into something you can put to work the same day. Out now: <em>The Mentor Mindset</em> and <em>The Gig Driver's Tax Playbook</em>.</p>
-            <div class="product-kinds">
-              <span class="product-kind">Ebooks</span>
-              <span class="product-kind">Tools</span>
-              <span class="product-kind">Templates</span>
-            </div>
-            <!-- A span, not a nested <a>: the whole panel is already the link. -->
-            <span class="btn btn-primary btn-lg" data-magnet="4">Browse products<span class="btn-glyph" aria-hidden="true">&rarr;</span></span>
-          </div>
-
-          <div class="product-shelf" aria-hidden="true">
-            <div class="shelf-stack">
-              <div class="shelf-card"><span class="shelf-mark"></span><span class="shelf-lines"><i></i><i></i></span><span class="shelf-kind">Template</span></div>
-              <div class="shelf-card"><span class="shelf-mark"></span><span class="shelf-lines"><i></i><i></i></span><span class="shelf-kind">Tool</span></div>
-              <div class="shelf-card"><span class="shelf-mark"></span><span class="shelf-lines"><i></i><i></i></span><span class="shelf-kind">Ebook</span></div>
-            </div>
-          </div>
-        </div>
-      </a>
-    </section>
-
-    <!-- ===== Process ===== -->
-    <section class="process" id="process">
-      <div class="process-inner">
-        <div class="section-head section-head-wide" data-reveal>
-          <div class="eyebrow">
-            <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span class="eyebrow-text">How we work</span>
-          </div>
-          <h2 class="section-title">From first call to shipped reality</h2>
-        </div>
-
-        <div class="process-list">
-          <div class="process-line" aria-hidden="true"></div>
-          <div class="process-progress" aria-hidden="true"></div>
-
-          <div class="process-step" data-reveal>
-            <div class="step-num">01</div>
-            <div class="step-body">
-              <h3>Discover</h3>
-              <p>We map your market, your customers, and what your digital presence has to do for the business.</p>
-            </div>
-          </div>
-          <div class="process-step" data-reveal>
-            <div class="step-num">02</div>
-            <div class="step-body">
-              <h3>Architect</h3>
-              <p>Structure before surface. Information architecture, technical stack, and conversion paths — decided on paper first.</p>
-            </div>
-          </div>
-          <div class="process-step" data-reveal>
-            <div class="step-num">03</div>
-            <div class="step-body">
-              <h3>Build</h3>
-              <p>Design and engineering in one room. You see working software weekly, not a big reveal at the end.</p>
-            </div>
-          </div>
-          <div class="process-step" data-reveal>
-            <div class="step-num">04</div>
-            <div class="step-body">
-              <h3>Scale</h3>
-              <p>Launch is the starting line. We measure, tune, and grow what we shipped alongside your team.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== CTA ===== -->
-    <section class="cta" id="contact">
-      <canvas class="cta-canvas" aria-hidden="true"></canvas>
-      <div class="cta-inner">
-        <div class="eyebrow eyebrow-center" data-reveal>
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span class="eyebrow-text">Next project</span>
-        </div>
-        <h2 class="cta-title" data-reveal data-delay="80">Your digital reality is next</h2>
-        <p class="cta-lede" data-reveal data-delay="160">Tell us what you're building. We'll tell you how we'd structure it.</p>
-        <div class="cta-actions" data-reveal data-delay="240">
-          <a href="https://wa.me/923207203369" target="_blank" rel="noopener" class="btn btn-primary btn-xl" data-magnet="7">Start a project<span class="btn-glyph" aria-hidden="true">→</span></a>
-          <a href="https://www.linkedin.com/company/novarynstudios" target="_blank" rel="noopener" class="btn btn-secondary btn-xl" data-magnet="7">See us on LinkedIn</a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ===== Footer ===== -->
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <a class="logo" href="#top">
-            <img src="assets/logo-mark.png" alt="Novaryn" width="24" height="24">
-            <span class="logo-word logo-word-sm">Novaryn</span>
-          </a>
-          <p>High-performance digital architectures, built for structure, speed, and conversion.</p>
-        </div>
-        <div>
-          <div class="footer-col-title">Site</div>
-          <nav class="footer-links" aria-label="Site">
-            <a href="#top">Home</a>
-            <a href="#services">Services</a>
-            <a href="#work">Work</a>
-            <a href="products.html">Products</a>
-            <a href="#process">Process</a>
-          </nav>
-        </div>
-        <div>
-          <div class="footer-col-title">Social</div>
-          <nav class="footer-links" aria-label="Social">
-            <a href="https://www.linkedin.com/company/novarynstudios" target="_blank" rel="noopener">LinkedIn</a>
-            <a href="https://www.instagram.com/novaryn.labs/" target="_blank" rel="noopener">Instagram</a>
-            <a href="#">X / Twitter</a>
-            <a href="#">Dribbble</a>
-          </nav>
-        </div>
-        <div>
-          <div class="footer-col-title">Contact</div>
-          <div class="footer-links">
-            <a href="https://wa.me/923207203369" target="_blank" rel="noopener">+92 320 7203369</a>
-            <a href="https://www.linkedin.com/company/novarynstudios" target="_blank" rel="noopener">linkedin.com/novarynstudios</a>
-          </div>
-        </div>
-      </div>
-      <div class="footer-base">
-        <span class="footer-copy">© 2026 Novaryn. All rights reserved.</span>
-        <span class="footer-tag">Architecting your digital reality</span>
-      </div>
-    </div>
-  </footer>
-
-  <script src="js/main.js?v=7"></script>
+  <script src="js/relief.js?v=10"></script>
+  <script src="js/scenes.js?v=10"></script>
+  <script src="js/town.js?v=10"></script>
+  <script src="js/main.js?v=10"></script>
 </body>
 </html>
