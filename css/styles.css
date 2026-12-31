@@ -653,25 +653,19 @@ section[id] {
 }
 
 /* =============================================================================
-   Books: CSS 3D, on both pages. main.js turns .nv-book towards the cursor and
+   Products page: books, in CSS 3D. main.js turns .nv-book towards the cursor and
    puts .open on the stage. Size and colours are set here on the stage.
    ============================================================================= */
 
 .nv-bookstage {
-  --w: 256px;
-  --h: 384px;
+  --w: 320px;
+  --h: 480px;
   display: flex;
   flex: 1 1 280px;
   align-items: center;
   justify-content: center;
-  height: 480px;
-  perspective: 2600px;
-}
-
-.nv-bookstage.nv-large {
-  --w: 320px;
-  --h: 480px;
   height: 620px;
+  perspective: 2600px;
 }
 
 .nv-mentor { --back: #131c2c; --spine: #0d1422; --lining: #22304a; }
@@ -749,7 +743,7 @@ section[id] {
 
 .nv-bookspine span {
   color: #ffffff;
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
   writing-mode: vertical-rl;
@@ -762,7 +756,7 @@ section[id] {
   padding: 32px 22px 22px 28px;
   background: #ffffff;
   color: #171c1a;
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.4;
   transform: translateZ(13px);
 }
@@ -771,28 +765,15 @@ section[id] {
   display: block;
   margin-bottom: 10px;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 28px;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
 
 .nv-bookpage span {
   display: block;
-  padding: 9px 0;
-  border-bottom: 1px solid #e3e7e5;
-}
-
-.nv-large .nv-bookspine span,
-.nv-large .nv-bookpage {
-  font-size: 17px;
-}
-
-.nv-large .nv-bookpage strong {
-  font-size: 28px;
-}
-
-.nv-large .nv-bookpage span {
   padding: 12px 0;
+  border-bottom: 1px solid #e3e7e5;
 }
 
 .nv-cover {
@@ -832,100 +813,6 @@ section[id] {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-}
-
-/* =============================================================================
-   Home: products
-   ============================================================================= */
-
-.nv-books {
-  padding: var(--section) var(--gutter);
-  overflow: hidden;
-  background: var(--paper);
-}
-
-.nv-bookshead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px 64px;
-}
-
-.nv-bookshead .nv-h2 {
-  flex: 1 1 min(420px, 100%);
-  max-width: 8em;
-}
-
-.nv-bookshead p {
-  flex: 1 1 min(340px, 100%);
-  max-width: 480px;
-  margin: 0;
-  color: var(--text-body);
-  font-size: 18px;
-  text-wrap: pretty;
-}
-
-.nv-bookshead a {
-  font-weight: 600;
-  text-underline-offset: 4px;
-}
-
-.nv-bookgrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(540px, 100%), 1fr));
-  gap: 40px;
-  margin-top: clamp(28px, 3vw, 48px);
-}
-
-.nv-bookcard {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 36px;
-}
-
-.nv-booktext {
-  flex: 1 1 260px;
-}
-
-.nv-booktext h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-stretch: 108%;
-  font-size: 30px;
-  line-height: 1.06;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-
-.nv-booktext p {
-  max-width: 24em;
-  margin: 12px 0 0;
-  color: var(--text-quiet);
-  font-size: 16px;
-  text-wrap: pretty;
-}
-
-.nv-booktext .nv-price {
-  margin-top: 20px;
-  font-size: 34px;
-  letter-spacing: -0.03em;
-}
-
-.nv-booktext .nv-buy {
-  margin-top: 20px;
-}
-
-.nv-booktext .nv-btn {
-  padding: 13px 20px;
-  border-radius: 9px;
-  font-size: 16px;
-}
-
-.nv-booktext .nv-plain {
-  padding-block: 12px;
 }
 
 /* =============================================================================

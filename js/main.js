@@ -13,7 +13,7 @@
   const WHATSAPP = 'https://wa.me/923207203369?text=';
   const NEEDS = ['a digital platform', 'a brand system', 'an online store', 'product and UX design'];
   const STAGES = { Hero: Town || City, Shelf, Services, Work, Process, Contact: Mat };
-  const SECTIONS = ['services', 'work', 'products', 'process', 'contact'];
+  const SECTIONS = ['services', 'work', 'process', 'contact'];
 
   /* Pickers. `every`: seconds between automatic changes until the visitor takes over. */
   const GROUPS = {
