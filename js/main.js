@@ -111,16 +111,18 @@
     c.dataset.live = 'true';
     const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     let d = null;
+    const end = () => { d = null; const s = stages[name]; if (s && s.drop) s.drop(); };
     c.addEventListener('pointerdown', (e) => { d = { x: e.clientX, y: e.clientY, moved: 0, dx: 0 }; });
     window.addEventListener('pointermove', (e) => {
       const s = stages[name];
       if (!s || !shown.has(c)) return;
       const p = at(e);
       s.point(e.pointerType !== 'touch' && p[0] >= 0 && p[1] >= 0 && p[0] <= c.clientWidth && p[1] <= c.clientHeight ? p : null);
+      if (d && e.pointerType === 'mouse' && !e.buttons) end(); /* the button was let go outside the window */
       if (!d) return;
-      const dx = e.clientX - d.x;
-      d.moved += Math.abs(dx) + Math.abs(e.clientY - d.y); d.dx += dx; d.x = e.clientX; d.y = e.clientY;
-      if (d.moved > 5 && s.drag) s.drag(dx);
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      d.moved += Math.abs(dx) + Math.abs(dy); d.dx += dx; d.x = e.clientX; d.y = e.clientY;
+      if (d.moved > 5 && s.drag) s.drag(dx, dy, p);
     }, { passive: true });
     window.addEventListener('pointerup', (e) => {
       const s = stages[name];
@@ -128,9 +130,9 @@
         if (d.moved < 6) { if (s.tap) s.tap(at(e)); }
         else if (name === 'Work' && Math.abs(d.dx) > 50) pick('work', clamp(state.work - Math.sign(d.dx), 0, 2));
       }
-      d = null;
+      end();
     });
-    window.addEventListener('pointercancel', () => { d = null; });
+    window.addEventListener('pointercancel', end);
     document.documentElement.addEventListener('pointerleave', () => { if (stages[name]) stages[name].point(null); });
   }
 
@@ -169,7 +171,6 @@
     [...Object.keys(STAGES), 'N0', 'B0', 'B1'].forEach((k) => { if (el[k]) io.observe(el[k]); });
     if (relief.ok) { relief.progs(true); relief.progs(false); make('Hero'); } else flat();
     last = born = performance.now();
-    cost = 16;
     raf = requestAnimationFrame(tick);
   }
 
@@ -179,22 +180,34 @@
      Every frame
      =========================================================================== */
 
-  let cost = 16, dpr = 0, cap = 0, hold = 0;
+  /* How sharp to draw. The aim is 60 frames a second, so every second and a half it adds up the time lost to late frames.
+     More than a twentieth, twice running: a step less sharp. If that doesn't help it goes back for good, because some
+     screens simply run slower. After ten good seconds it climbs again in small steps, and stays below one that was too much. */
+  let dpr = 0, cap = 2, since = 0, lost = 0, slow = 0, calm = 0, wait = 1, skip = 0, climbed = 0, trial = null, settled = false;
+  function sharpness(now, raw) {
+    const full = Math.min(2, window.devicePixelRatio || 1), top = Math.min(full, cap), low = 0.75 * Math.min(1, full);
+    if (!dpr) dpr = Math.min(top, 1.5);
+    if (raw > 1000 || now - born < 3000) { since = now; lost = 0; }
+    else if ((lost += Math.max(0, raw - 20)) >= 0 && now - since > 1500) {
+      const share = lost / (now - since); since = now; lost = 0; slow = share > 0.05 ? slow + 1 : 0; calm = share < 0.015 ? calm + 1 : 0;
+      if (skip) { skip--; slow = 0; }
+      else if (trial) { if (share > trial.share * 0.88) { dpr = trial.dpr; settled = true; } trial = null; slow = 0; }
+      else if (slow > 1 && climbed) { dpr = cap = climbed; climbed = 0; skip = 1; }
+      else if (slow > 1 && dpr > low && !settled) { trial = { dpr, share }; dpr = Math.max(low, dpr - 0.25); wait = 7; skip = 1; }
+      else if (calm >= wait && dpr < top) { climbed = dpr; dpr = Math.min(top, dpr + full / 8); calm = 0; }
+    }
+    return Math.max(low, Math.min(dpr, top));
+  }
+
+  /* How much of the screen a stage covers. */
+  const seen = (s) => { const r = s.el.getBoundingClientRect(); return r.width * Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 72)); };
 
   function tick(now) {
     raf = requestAnimationFrame(tick);
     const raw = now - last, dt = clamp(raw / 1000, 0, 0.05), quiet = still();
     last = now; frame++;
 
-    /* Draw sharper on fast machines, drop a step when frames run long. */
-    if (raw < 200) cost += (raw - cost) * 0.04;
-    const top = Math.min(2, window.devicePixelRatio || 1);
-    if (!dpr) dpr = Math.min(top, 1.5);
-    if (++hold > 90) {
-      if (cost > 25 && dpr > 0.75) { dpr -= 0.25; cap = dpr; hold = 0; }
-      else if (cost < 17.6 && dpr < Math.min(top, cap || top)) { dpr = Math.min(top, dpr + 0.25); hold = 0; }
-    }
-    const sharp = Math.max(0.75, Math.min(dpr, top));
+    const sharp = sharpness(now, raw);
 
     header();
     if (relief.ok) {
@@ -215,12 +228,13 @@
     const mat = stages.Contact;
     if (mat && shown.has(mat.el)) { const a = el.Slot.getBoundingClientRect(), b = mat.el.getBoundingClientRect(); if (b.height) mat.anchor = (a.top + a.height / 2 - b.top) / b.height; }
 
-    /* Two stages share the screen between sections: they take turns, so scrolling stays smooth. */
-    const live = Object.values(stages).filter((s) => shown.has(s.el) && (s.ready ? s.ready() : relief.ready(s.F.polar)) && s.fit(sharp));
-    live.forEach((s, i) => {
+    /* The stage that fills most of the screen is drawn every frame. Another one peeking in gets every second frame:
+       the one in which the city doesn't redraw its shadow map, so the work is spread evenly. */
+    const live = Object.values(stages).filter((s) => shown.has(s.el) && (s.ready ? s.ready() : relief.ready(s.F.polar)) && s.fit(sharp)), main = live.reduce((a, s) => (a && seen(a) >= seen(s) ? a : s), null), busy = main && main.n !== undefined ? main.n % 2 === 0 : frame % 2;
+    live.forEach((s) => {
       if (s.still) { if (s.dirty) { s.dirty = false; s.step(0, 0); s.draw(); } return; }
       s.owed = (s.owed || 0) + dt;
-      if (live.length > 1 && (frame + i) % live.length) return;
+      if (s !== main && busy) return;
       /* Shade only the rows on screen, plus a margin for fast scrolling. */
       const r = s.el.getBoundingClientRect(), k = s.el.height / r.height;
       s.clip = [clamp(Math.floor((-140 - r.top) * k), 0, s.el.height), clamp(Math.ceil((window.innerHeight + 140 - r.top) * k), 0, s.el.height)];
