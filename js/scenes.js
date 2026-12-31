@@ -71,7 +71,7 @@
       this.S.fade = wide ? [Math.min(0.58, 540 / W + 0.04), Math.min(0.8, 540 / W + 0.26), 1, 0.13] : [(cy - 226) / H, (cy - 126) / H, 0, 1]; const f = this.S.fade, { n, m } = this.F; this.flat = new Float32Array(n * m);
       for (let i = 0; i < m; i++) for (let j = 0; j < this.F.segs[i]; j++) { const p = i * n + j; this.flat[p] = 1; } this.cx = cx; this.cy = cy; this.f = f;
     }
-    drag(dx) { this.vs += dx * 0.0011; }
+    drag(dx) { this.vs = clamp(this.vs + dx * 0.0002, -0.035, 0.035); }
     tap(p) { const q = this.R.pick(this.cam, p[0], p[1], 3); if (!q || Math.hypot(q[0], q[1]) > 74) return; this.away = 2.6; this.hop(q[0], q[1], 7, undefined, () => this.ripple(q[0], q[1], 5)); }
     step(dt, scroll) {
       this.T += dt; const T = this.T, { F, G, base, ph, co, si, cam, b, W, H, f, cx, cy } = this, { n, m, segs, h } = F, px = cam.px;

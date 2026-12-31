@@ -111,16 +111,18 @@
     c.dataset.live = 'true';
     const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     let d = null;
+    const end = () => { d = null; const s = stages[name]; if (s && s.drop) s.drop(); };
     c.addEventListener('pointerdown', (e) => { d = { x: e.clientX, y: e.clientY, moved: 0, dx: 0 }; });
     window.addEventListener('pointermove', (e) => {
       const s = stages[name];
       if (!s || !shown.has(c)) return;
       const p = at(e);
       s.point(e.pointerType !== 'touch' && p[0] >= 0 && p[1] >= 0 && p[0] <= c.clientWidth && p[1] <= c.clientHeight ? p : null);
+      if (d && e.pointerType === 'mouse' && !e.buttons) end(); /* the button was let go outside the window */
       if (!d) return;
-      const dx = e.clientX - d.x;
-      d.moved += Math.abs(dx) + Math.abs(e.clientY - d.y); d.dx += dx; d.x = e.clientX; d.y = e.clientY;
-      if (d.moved > 5 && s.drag) s.drag(dx);
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      d.moved += Math.abs(dx) + Math.abs(dy); d.dx += dx; d.x = e.clientX; d.y = e.clientY;
+      if (d.moved > 5 && s.drag) s.drag(dx, dy, p);
     }, { passive: true });
     window.addEventListener('pointerup', (e) => {
       const s = stages[name];
@@ -128,9 +130,9 @@
         if (d.moved < 6) { if (s.tap) s.tap(at(e)); }
         else if (name === 'Work' && Math.abs(d.dx) > 50) pick('work', clamp(state.work - Math.sign(d.dx), 0, 2));
       }
-      d = null;
+      end();
     });
-    window.addEventListener('pointercancel', () => { d = null; });
+    window.addEventListener('pointercancel', end);
     document.documentElement.addEventListener('pointerleave', () => { if (stages[name]) stages[name].point(null); });
   }
 
