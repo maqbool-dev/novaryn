@@ -27,205 +27,130 @@
   <link rel="icon" type="image/png" sizes="512x512" href="assets/novaryn-favicon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Archivo:wdth,wght@75..125,400..800&display=swap">
-  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css?v=12">
 </head>
-<body>
+<body class="nv">
 
-  <!-- ===== Header ===== -->
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="logo" href="index.html">
-        <img src="assets/logo-mark.png" alt="Novaryn" width="26" height="26">
-        <span class="logo-word">Novaryn</span>
-      </a>
+<header class="nv-head" data-ref="Head">
+<div class="nv-bar">
+<a class="nv-logo" href="index.html"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 1024 1024"><path d="M512 152A360 360 0 1 0 872 512" fill="none" stroke="#0a0a0a" stroke-width="115" stroke-linecap="round"/><circle cx="771" cy="253" r="130" fill="#017346"/></svg><span>Novaryn</span></a>
+<nav class="nv-nav" aria-label="Primary">
+<a class="nv-link" href="index.html#services" aria-current="false">Services</a>
+<a class="nv-link" href="index.html#work" aria-current="false">Work</a>
+<a class="nv-link" href="#top" aria-current="true">Products</a>
+<a class="nv-link" href="index.html#process" aria-current="false">Process</a>
+<a class="nv-link" href="#contact" aria-current="false">Contact</a>
+</nav>
+<div class="nv-space"></div>
+<a class="nv-btn nv-primary" href="#contact">Start a project</a>
+<button class="nv-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nv-mobile" data-menu><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h14M3 14h14"/></svg></button>
+</div>
+<nav id="nv-mobile" class="nv-mobile" aria-label="Mobile">
+<a href="index.html#services">Services</a>
+<a href="index.html#work">Work</a>
+<a href="#top">Products</a>
+<a href="index.html#process">Process</a>
+<a href="#contact">Contact</a>
+</nav>
+</header>
 
-      <nav class="main-nav" aria-label="Primary">
-        <a href="index.html#services" class="nav-link">Services</a>
-        <a href="index.html#work" class="nav-link">Work</a>
-        <a href="products.html" class="nav-link" aria-current="page">Products</a>
-        <a href="index.html#process" class="nav-link">Process</a>
-        <a href="index.html#contact" class="nav-link">Contact</a>
-      </nav>
+<main>
+<section id="top" class="nv-shop">
+<div class="nv-shoptext">
+<h1 class="nv-h1 nv-h1b">
+<span>Products</span>
+<span>built from</span>
+<span>the work</span>
+</h1>
+<p class="nv-lede">Ebooks, tools and templates drawn from the same systems we ship for clients. Each one is a finished thing you can put to work the same day.</p>
+<div class="nv-chips" role="group" aria-label="Kinds of product">
+<button class="nv-chip" type="button" aria-pressed="true" data-pick="shelf:0">Ebooks</button>
+<button class="nv-chip" type="button" aria-pressed="false" data-pick="shelf:1">Tools</button>
+<button class="nv-chip" type="button" aria-pressed="false" data-pick="shelf:2">Templates</button>
+</div>
+</div>
+<canvas class="nv-stage nv-svcstage" data-ref="Shelf" role="img" aria-label="A tabletop model that rebuilds itself as an open book, a control panel and a stack of page templates. Drag to turn."></canvas>
+</section>
 
-      <div class="header-right">
-        <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav">
-          <span></span><span></span><span></span>
-        </button>
-        <a href="https://wa.me/923207203369" target="_blank" rel="noopener" class="btn btn-primary" data-magnet="4">Start a project</a>
-      </div>
-    </div>
+<section class="nv-feature nv-mint"><div class="nv-featurein">
+<div class="nv-bookstage nv-tax" data-ref="B1">
+<div class="nv-3d nv-book">
+<div class="nv-bookshadow"></div>
+<div class="nv-bookback"></div>
+<div class="nv-bookedge"></div>
+<div class="nv-booktop"></div>
+<div class="nv-bookspine"><span>The Gig Driver’s Tax Playbook</span></div>
+<div class="nv-bookpage"><strong>Inside</strong><span>11 chapters, 4 parts</span><span>58 pages</span><span>3 appendices</span><span>Print-ready PDF</span></div>
+<div class="nv-cover nv-3d"><img src="assets/gig-drivers-tax-playbook-cover.webp" alt="Cover of The Gig Driver’s Tax Playbook" draggable="false"><div class="nv-booklining"></div></div>
+</div>
+</div>
+<div class="nv-featuretext">
+<p class="nv-kind">Ebook, 2026 edition</p>
+<h2 class="nv-h2">The Gig Driver’s Tax Playbook</h2>
+<p class="nv-tagline">Every Deduction, Credit, and Form You’re Owed as an Uber, Lyft, DoorDash, or Instacart Driver</p>
+<p class="nv-about">The moment a platform pays you as a contractor instead of an employee, you’re running a business — and most drivers pay more than they owe because nobody explained the deductions. This covers the 2026 mileage rates, the new tips and QBI deductions, quarterly payments, and the exact form that claims each one.</p>
+<div class="nv-pricerow"><div class="nv-price">$9.99</div><div class="nv-buy"><a class="nv-btn gumroad-button nv-primary" href="https://novarynn.gumroad.com/l/TheGigDriversTaxPlaybook?wanted=true" target="_blank" rel="noopener">Buy the ebook</a><button class="nv-btn nv-plain" type="button" aria-pressed="false" data-book="1">Look inside</button></div></div>
+<p class="nv-note">General tax education, not personalised tax or legal advice. Confirm anything specific to your return with a licensed CPA or enrolled agent.</p></div>
+</div></section>
 
-    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile" hidden>
-      <a href="index.html#services">Services</a>
-      <a href="index.html#work">Work</a>
-      <a href="products.html" aria-current="page">Products</a>
-      <a href="index.html#process">Process</a>
-      <a href="index.html#contact">Contact</a>
-    </nav>
-  </header>
+<section class="nv-feature nv-sky"><div class="nv-featurein">
+<div class="nv-featuretext">
+<p class="nv-kind">Ebook, leadership</p>
+<h2 class="nv-h2">The Mentor Mindset</h2>
+<p class="nv-tagline">How the Best Leaders Think, Grow, and Multiply the People Around Them</p>
+<p class="nv-about">Most leadership advice picks a side — be more decisive, or listen more. This field guide argues you need both postures: the Leader Mindset for direction and ownership, and the Mentor Mindset for growing the people around you. It covers when to use each, and how to hold both at once.</p>
+<div class="nv-pricerow"><div class="nv-price">$14.99</div><div class="nv-buy"><a class="nv-btn gumroad-button nv-primary" href="https://novarynn.gumroad.com/l/thementorsmindset?wanted=true" target="_blank" rel="noopener">Buy the ebook</a><button class="nv-btn nv-plain" type="button" aria-pressed="false" data-book="0">Look inside</button></div></div>
+</div>
+<div class="nv-bookstage nv-mentor" data-ref="B0">
+<div class="nv-3d nv-book">
+<div class="nv-bookshadow"></div>
+<div class="nv-bookback"></div>
+<div class="nv-bookedge"></div>
+<div class="nv-booktop"></div>
+<div class="nv-bookspine"><span>The Mentor Mindset</span></div>
+<div class="nv-bookpage"><strong>Inside</strong><span>9 chapters, 3 parts</span><span>48 pages</span><span>30-day challenge included</span><span>Print-ready PDF</span></div>
+<div class="nv-cover nv-3d"><img src="assets/mentor-mindset-cover.webp" alt="Cover of The Mentor Mindset" draggable="false"><div class="nv-booklining"></div></div>
+</div>
+</div>
+</div></section>
 
-  <main>
-    <!-- ===== Page head ===== -->
-    <div class="page-head">
-      <div class="eyebrow" data-reveal>
-        <span class="eyebrow-dot" aria-hidden="true"></span>
-        <span class="eyebrow-text">Products</span>
-      </div>
-      <h1 class="page-title" data-reveal data-delay="60">Products built from the work</h1>
-      <p class="page-lede" data-reveal data-delay="120">Ebooks, tools and templates drawn from the same systems we ship for clients. Each one is a finished thing you can put to work the same day.</p>
-    </div>
+<section class="nv-contact" id="contact">
+<canvas class="nv-stage nv-mat" data-ref="Contact" role="img" aria-label="A green cutting mat under a lamp. The brand name you type is built on it in white blocks."></canvas>
+<div class="nv-contactin">
+<h2 class="nv-contacthead">Need it built rather than bought?</h2>
+<div class="nv-matslot" data-ref="Slot"></div>
+<div class="nv-card">
+<p class="nv-cardintro">Tell us what you’re building. We’ll tell you how we’d structure it.</p>
+<div class="nv-brandfield"><label class="nv-label" for="nv-brand">Your brand</label><input class="nv-input" id="nv-brand" type="text" maxlength="26" autocomplete="organization" placeholder="Type it and watch it get built"></div>
+<div class="nv-needs" role="group" aria-label="What you need"><div class="nv-label">What you need</div><div class="nv-chips">
+<button class="nv-chip" type="button" aria-pressed="false" data-need="0">Digital platform</button>
+<button class="nv-chip" type="button" aria-pressed="false" data-need="1">Brand system</button>
+<button class="nv-chip" type="button" aria-pressed="false" data-need="2">Online store</button>
+<button class="nv-chip" type="button" aria-pressed="false" data-need="3">Product &amp; UX</button>
+</div></div>
+<a class="nv-btn nv-primary" data-wa href="https://wa.me/923207203369?text=Hi%20Novaryn%2C%20I%E2%80%99d%20like%20to%20start%20a%20project." target="_blank" rel="noopener">Start a project</a>
+<p class="nv-preview">Opens WhatsApp with this message, ready to edit: <span>“<span data-message>Hi Novaryn, I’d like to start a project.</span>”</span></p>
+</div>
+</div>
+</section>
+</main>
 
-    <!-- ===== Catalogue =====
-         Each product is a .product-feature block. Add .product-feature-alt to
-         every other one so the covers alternate sides down the page.
-         The buy link needs class="gumroad-button" and NO target="_blank" —
-         gumroad.js opens the checkout in a modal on this page. The widget
-         script is included once, at the end of the document. -->
-    <section class="section">
-      <div class="product-grid">
-        <!-- Product cards go here. -->
-      </div>
+<footer class="nv-footer">
+<div class="nv-footin">
+<div class="nv-footabout"><div class="nv-logo"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 1024 1024"><path d="M512 152A360 360 0 1 0 872 512" fill="none" stroke="#ffffff" stroke-width="115" stroke-linecap="round"/><circle cx="771" cy="253" r="130" fill="#17b26a"/></svg>Novaryn</div><p>High-performance digital architectures, built for structure, speed, and conversion.</p></div>
+<nav class="nv-footnav" aria-label="Site"><a class="nv-foot" href="index.html#services">Services</a><a class="nv-foot" href="index.html#work">Work</a><a class="nv-foot" href="#top">Products</a><a class="nv-foot" href="index.html#process">Process</a></nav>
+<nav class="nv-footnav" aria-label="Contact and social"><a class="nv-foot" href="https://wa.me/923207203369" target="_blank" rel="noopener">+92 320 7203369</a><a class="nv-foot" href="https://www.linkedin.com/company/novarynstudios" target="_blank" rel="noopener">LinkedIn</a><a class="nv-foot" href="https://www.instagram.com/novaryn.labs/" target="_blank" rel="noopener">Instagram</a></nav>
+</div>
+<div class="nv-legal">© 2026 Novaryn. All rights reserved.</div>
+</footer>
 
-      <article class="product-feature product-feature-alt" data-reveal>
-        <div class="product-feature-grid">
-          <div class="product-cover-plate">
-            <img class="product-cover" src="assets/gig-drivers-tax-playbook-cover.webp"
-                 alt="Cover of The Gig Driver's Tax Playbook" width="720" height="1080" loading="lazy">
-          </div>
-
-          <div class="product-detail">
-            <div class="tag-live">
-              <span class="tag-live-dot" aria-hidden="true"></span>
-              <span>Ebook &middot; 2026 edition</span>
-            </div>
-            <h2>The Gig Driver's Tax Playbook</h2>
-            <p class="product-sub">Every Deduction, Credit, and Form You're Owed as an Uber, Lyft, DoorDash, or Instacart Driver</p>
-            <p class="product-blurb">The moment a platform pays you as a contractor instead of an employee, you're running a business — and most drivers pay more than they owe because nobody explained the deductions. This covers the 2026 mileage rates, the new tips and QBI deductions, quarterly payments, and the exact form that claims each one.</p>
-
-            <div class="product-specs">
-              <span class="product-spec"><span class="product-spec-dot" aria-hidden="true"></span>11 chapters, 4 parts</span>
-              <span class="product-spec"><span class="product-spec-dot" aria-hidden="true"></span>58 pages</span>
-              <span class="product-spec"><span class="product-spec-dot" aria-hidden="true"></span>3 appendices</span>
-              <span class="product-spec"><span class="product-spec-dot" aria-hidden="true"></span>Print-ready PDF</span>
-            </div>
-
-            <div class="product-buy">
-              <span class="product-buy-price">$9.99<span class="product-buy-note">one-time</span></span>
-              <a class="btn btn-primary btn-lg gumroad-button"
-                 href="https://novarynn.gumroad.com/l/TheGigDriversTaxPlaybook"
-                 data-gumroad-single-product="true"
-                 data-magnet="5">Buy the ebook<span class="btn-glyph" aria-hidden="true">&rarr;</span></a>
-            </div>
-            <p class="product-note">General tax education, not personalised tax or legal advice. Confirm anything specific to your return with a licensed CPA or enrolled agent.</p>
-          </div>
-        </div>
-      </article>
-
-      <article class="product-feature" data-reveal>
-        <div class="product-feature-grid">
-          <div class="product-cover-plate">
-            <img class="product-cover" src="assets/mentor-mindset-cover.webp"
-                 alt="Cover of The Mentor Mindset" width="720" height="1080" loading="lazy">
-          </div>
-
-          <div class="product-detail">
-            <div class="tag-live">
-              <span class="tag-live-dot" aria-hidden="true"></span>
-              <span>Ebook &middot; Leadership</span>
-            </div>
-            <h2>The Mentor Mindset</h2>
-            <p class="product-sub">How the Best Leaders Think, Grow, and Multiply the People Around Them</p>
-            <p class="product-blurb">Most leadership advice picks a side — be more decisive, or listen more. This field guide argues you need both postures: the Leader Mindset for direction and ownership, and the Mentor Mindset for growing the people around you. It covers when to use each, and how to hold both at once.</p>
-
-            <div class="product-specs">
-              <span class="product-spec"><span class="product-spec-dot" aria-hidden="true"></span>9 chapters, 3 parts</span>
-              <span class="product-spec"><span class="product-spec-dot" aria-hidden="true"></span>48 pages</span>
-              <span class="product-spec"><span class="product-spec-dot" aria-hidden="true"></span>30-day challenge included</span>
-              <span class="product-spec"><span class="product-spec-dot" aria-hidden="true"></span>Print-ready PDF</span>
-            </div>
-
-            <div class="product-buy">
-              <span class="product-buy-price">$14.99<span class="product-buy-note">one-time</span></span>
-              <!-- Gumroad overlay: gumroad.js turns any a.gumroad-button into a modal
-                   checkout on this page, so the buyer never leaves novaryn.art. No
-                   target="_blank" — that would break the overlay. If the script is
-                   blocked or fails, this degrades to a normal link to the product. -->
-              <a class="btn btn-primary btn-lg gumroad-button"
-                 href="https://novarynn.gumroad.com/l/thementorsmindset"
-                 data-gumroad-single-product="true"
-                 data-magnet="5">Buy the ebook<span class="btn-glyph" aria-hidden="true">&rarr;</span></a>
-            </div>
-          </div>
-        </div>
-      </article>
-    </section>
-
-    <!-- ===== CTA ===== -->
-    <section class="cta" id="contact">
-      <canvas class="cta-canvas" aria-hidden="true"></canvas>
-      <div class="cta-inner">
-        <div class="eyebrow eyebrow-center" data-reveal>
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span class="eyebrow-text">Next project</span>
-        </div>
-        <h2 class="cta-title" data-reveal data-delay="80">Need it built rather than bought?</h2>
-        <p class="cta-lede" data-reveal data-delay="160">Tell us what you're building. We'll tell you how we'd structure it.</p>
-        <div class="cta-actions" data-reveal data-delay="240">
-          <a href="https://wa.me/923207203369" target="_blank" rel="noopener" class="btn btn-primary btn-xl" data-magnet="7">Start a project<span class="btn-glyph" aria-hidden="true">&rarr;</span></a>
-          <a href="https://www.linkedin.com/company/novarynstudios" target="_blank" rel="noopener" class="btn btn-secondary btn-xl" data-magnet="7">See us on LinkedIn</a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ===== Footer ===== -->
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <a class="logo" href="index.html">
-            <img src="assets/logo-mark.png" alt="Novaryn" width="24" height="24">
-            <span class="logo-word logo-word-sm">Novaryn</span>
-          </a>
-          <p>High-performance digital architectures, built for structure, speed, and conversion.</p>
-        </div>
-        <div>
-          <div class="footer-col-title">Site</div>
-          <nav class="footer-links" aria-label="Site">
-            <a href="index.html">Home</a>
-            <a href="index.html#services">Services</a>
-            <a href="index.html#work">Work</a>
-            <a href="products.html">Products</a>
-            <a href="index.html#process">Process</a>
-          </nav>
-        </div>
-        <div>
-          <div class="footer-col-title">Social</div>
-          <nav class="footer-links" aria-label="Social">
-            <a href="https://www.linkedin.com/company/novarynstudios" target="_blank" rel="noopener">LinkedIn</a>
-            <a href="https://www.instagram.com/novaryn.labs/" target="_blank" rel="noopener">Instagram</a>
-            <a href="#">X / Twitter</a>
-            <a href="#">Dribbble</a>
-          </nav>
-        </div>
-        <div>
-          <div class="footer-col-title">Contact</div>
-          <div class="footer-links">
-            <a href="https://wa.me/923207203369" target="_blank" rel="noopener">+92 320 7203369</a>
-            <a href="https://www.linkedin.com/company/novarynstudios" target="_blank" rel="noopener">linkedin.com/novarynstudios</a>
-          </div>
-        </div>
-      </div>
-      <div class="footer-base">
-        <span class="footer-copy">&copy; 2026 Novaryn. All rights reserved.</span>
-        <span class="footer-tag">Architecting your digital reality</span>
-      </div>
-    </div>
-  </footer>
-
-  <script src="js/main.js?v=7"></script>
-  <!-- Gumroad widget — include once, however many buy buttons the page grows. -->
+  <script src="js/relief.js?v=12"></script>
+  <script src="js/scenes.js?v=12"></script>
+  <script src="js/main.js?v=12"></script>
+  <!-- Puts Gumroad's logo on the buy buttons and passes on affiliate links. Include once.
+       The buttons use ?wanted=true to go straight to checkout. Gumroad's pop-up can't be
+       used: it never finishes loading when a product has a custom landing page. -->
   <script src="https://gumroad.com/js/gumroad.js"></script>
 </body>
 </html>

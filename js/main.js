@@ -1,642 +1,325 @@
 /* =============================================================================
-   Novaryn — interactions
-
-   Ported from the Claude Design component. Four canvas systems:
-     field()   — drifting particle field with cursor repulsion (hero + CTA)
-     mesh()    — deterministic blob-graph in the Picsly card
-     orbital() — concentric orbits in the hero figure
-   plus scroll reveals, magnetic hover, count-up stats, and the process rail.
+   Novaryn: main.js
+   Connects the page to the 3D stages: menu, pickers, books, contact card,
+   scroll-driven process, and the loop that decides what gets drawn and how sharp.
+   Load order: relief.js, scenes.js, town.js (home page only), main.js.
    ============================================================================= */
+((NV) => {
+  'use strict';
 
-(() => {
-  "use strict";
+  const { Relief, clamp } = NV;
+  const { City, Town, Shelf, Services, Work, Process, Mat } = NV.scenes;
 
-  /* Design-component props, resolved once at their defaults. */
-  const CONFIG = {
-    accent: "#017346",
-    particleDensity: 1,
-    motionSpeed: 1,
-    magneticHover: true,
-    scrollReveal: true
+  const WHATSAPP = 'https://wa.me/923207203369?text=';
+  const NEEDS = ['a digital platform', 'a brand system', 'an online store', 'product and UX design'];
+  const STAGES = { Hero: Town || City, Shelf, Services, Work, Process, Contact: Mat };
+  const SECTIONS = ['services', 'work', 'process', 'contact'];
+
+  /* Pickers. `every`: seconds between automatic changes until the visitor takes over. */
+  const GROUPS = {
+    shelf: { stage: 'Shelf', count: 3, every: 6.5 },
+    svc: { stage: 'Services', count: 4, every: 6 },
+    work: { stage: 'Work', count: 3, every: 7.5 },
+    step: { stage: 'Process', count: 4 }
   };
 
-  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const SPEED = CONFIG.motionSpeed * (reduce ? 0.25 : 1);
+  const el = {};
+  document.querySelectorAll('[data-ref]').forEach((n) => { el[n.dataset.ref] = n; });
+  const all = (s) => Array.from(document.querySelectorAll(s));
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const still = () => reduce.matches;
 
-  const hexRgb = (h) => {
-    const s = h.replace("#", "");
-    const v = s.length === 3 ? s.split("").map((c) => c + c).join("") : s;
-    const n = parseInt(v, 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  };
-
-  const ACCENT = hexRgb(CONFIG.accent);
-  const rgba = (a) => "rgba(" + ACCENT[0] + "," + ACCENT[1] + "," + ACCENT[2] + "," + a + ")";
-  const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
+  const state = { shelf: 0, svc: 0, work: 0, step: 0, brand: '', need: [false, false, false, false], book: [false, false], at: '' };
+  let relief = null, stages = {}, shown = new Set(), io = null, raf = 0, last = 0, born = 0, frame = 0;
+  let mouse = [0, 0];
 
   /* ===========================================================================
-     Particle field — hero and CTA backdrops
+     State to page
      =========================================================================== */
 
-  function field(canvas, opt) {
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    const state = {
-      w: 0, h: 0, parts: [], mx: -9999, my: -9999,
-      active: false, t: Math.random() * 1000, raf: 0, vis: true
-    };
+  function show(group) {
+    all(`[data-pick^="${group}:"]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === `${group}:${state[group]}`)));
+    if (group === 'work') all('.nv-case').forEach((c) => c.classList.toggle('on', Number(c.dataset.case) === state.work));
+    if (relief && !relief.ok) flat();
+  }
 
-    const resize = () => {
-      const r = canvas.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const d = dpr();
-      state.w = r.width;
-      state.h = r.height;
-      canvas.width = Math.round(r.width * d);
-      canvas.height = Math.round(r.height * d);
-      ctx.setTransform(d, 0, 0, d, 0, 0);
+  function pick(group, i, auto) {
+    const g = GROUPS[group];
+    if (!auto) g.used = true;
+    if (stages[g.stage]) stages[g.stage].pick(i);
+    if (state[group] !== i) { state[group] = i; show(group); }
+  }
 
-      const target = Math.max(24, Math.min(280, Math.round(r.width * r.height * opt.density)));
-      const p = state.parts;
-      while (p.length > target) p.pop();
-      while (p.length < target) {
-        p.push({
-          x: Math.random() * r.width,
-          y: Math.random() * r.height,
-          vx: 0, vy: 0,
-          ph: Math.random() * Math.PI * 2,
-          r: opt.dot[0] + Math.random() * (opt.dot[1] - opt.dot[0]),
-          e: 0
-        });
-      }
-    };
-    resize();
-    new ResizeObserver(resize).observe(canvas);
-    new IntersectionObserver((es) => { state.vis = es[0].isIntersecting; }, { threshold: 0 }).observe(canvas);
+  function message() {
+    const b = state.brand.trim(), w = NEEDS.filter((_, i) => state.need[i]);
+    const list = w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : w[0];
+    return `Hi Novaryn, ${b ? `I’m with ${b} and ` : ''}I’d like to start a project.${list ? ` We need ${list}.` : ''}`;
+  }
 
-    const onMove = (e) => {
-      const r = canvas.getBoundingClientRect();
-      state.mx = e.clientX - r.left;
-      state.my = e.clientY - r.top;
-      state.active = state.mx > -80 && state.my > -80 &&
-                     state.mx < r.width + 80 && state.my < r.height + 80;
-    };
-    const onLeave = () => { state.active = false; state.mx = -9999; state.my = -9999; };
-
-    /* Click shoves nearby particles outward, then friction reels them back. */
-    const onDown = (e) => {
-      const r = canvas.getBoundingClientRect();
-      const cx = e.clientX - r.left;
-      const cy = e.clientY - r.top;
-      if (cx < 0 || cy < 0 || cx > r.width || cy > r.height) return;
-      state.parts.forEach((p) => {
-        const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1;
-        if (d < 260) {
-          const f = (1 - d / 260) * 7;
-          p.vx += (dx / d) * f;
-          p.vy += (dy / d) * f;
-          p.e = 1;
-        }
-      });
-    };
-
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onDown, { passive: true });
-    window.addEventListener("blur", onLeave);
-
-    const draw = () => {
-      state.raf = requestAnimationFrame(draw);
-      if (!state.vis || !state.w) return;
-      state.t += 0.0022 * SPEED;
-
-      const p = state.parts, n = p.length, C = opt.connect;
-      ctx.clearRect(0, 0, state.w, state.h);
-
-      for (let i = 0; i < n; i++) {
-        const a = p[i];
-        const ang = Math.sin(a.x * 0.0035 + state.t) * 1.7 +
-                    Math.cos(a.y * 0.0031 - state.t * 1.3) * 1.7 +
-                    a.ph * 0.15;
-        a.vx += Math.cos(ang) * 0.035 * SPEED;
-        a.vy += Math.sin(ang) * 0.035 * SPEED;
-
-        if (opt.interactive && state.active) {
-          const dx = a.x - state.mx, dy = a.y - state.my, d2 = dx * dx + dy * dy;
-          const R = 150;
-          if (d2 < R * R) {
-            const d = Math.sqrt(d2) || 1, f = 1 - d / R;
-            a.vx += (dx / d) * f * 1.05;
-            a.vy += (dy / d) * f * 1.05;
-            a.e = Math.max(a.e, f);
-          }
-        }
-
-        a.e *= 0.94;
-        a.vx *= 0.955;
-        a.vy *= 0.955;
-        const sp = Math.hypot(a.vx, a.vy);
-        if (sp > 3.2) { a.vx = a.vx / sp * 3.2; a.vy = a.vy / sp * 3.2; }
-        a.x += a.vx;
-        a.y += a.vy;
-        if (a.x < -20) a.x = state.w + 20; else if (a.x > state.w + 20) a.x = -20;
-        if (a.y < -20) a.y = state.h + 20; else if (a.y > state.h + 20) a.y = -20;
-      }
-
-      /* Links between neighbours — accent-tinted where the cursor has passed. */
-      ctx.lineWidth = 1;
-      for (let i = 0; i < n; i++) {
-        const a = p[i];
-        for (let j = i + 1; j < n; j++) {
-          const b = p[j];
-          const dx = a.x - b.x, dy = a.y - b.y;
-          if (dx > C || dx < -C || dy > C || dy < -C) continue;
-          const d = Math.hypot(dx, dy);
-          if (d > C) continue;
-          const t = 1 - d / C, e = Math.max(a.e, b.e);
-          ctx.strokeStyle = e > 0.06
-            ? rgba((t * 0.5 * e + t * 0.06).toFixed(3))
-            : "rgba(23,23,23," + (t * 0.1).toFixed(3) + ")";
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-        }
-      }
-
-      /* Spokes from the cursor to whatever is within reach. */
-      if (opt.interactive && state.active) {
-        ctx.strokeStyle = rgba(0.22);
-        for (let i = 0; i < n; i++) {
-          const a = p[i], d = Math.hypot(a.x - state.mx, a.y - state.my);
-          if (d < 130) {
-            ctx.globalAlpha = 1 - d / 130;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(state.mx, state.my);
-            ctx.stroke();
-          }
-        }
-        ctx.globalAlpha = 1;
-      }
-
-      for (let i = 0; i < n; i++) {
-        const a = p[i];
-        const e = Math.min(1, a.e * 1.6);
-        ctx.beginPath();
-        ctx.arc(a.x, a.y, a.r * (1 + e * 0.7), 0, Math.PI * 2);
-        ctx.fillStyle = e > 0.05 ? rgba((0.35 + e * 0.6).toFixed(3)) : "rgba(64,64,64,0.42)";
-        ctx.fill();
-      }
-    };
-    state.raf = requestAnimationFrame(draw);
+  function compose() {
+    const text = message();
+    all('[data-message]').forEach((n) => { n.textContent = text; });
+    all('[data-wa]').forEach((n) => { n.href = WHATSAPP + encodeURIComponent(text); });
   }
 
   /* ===========================================================================
-     Blob mesh — the Picsly card visual
+     Controls
      =========================================================================== */
 
-  function mesh(canvas) {
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    const st = { w: 0, h: 0, nodes: [], edges: [], mx: -9999, my: -9999, raf: 0, vis: true, t: 0, frames: 0 };
+  function controls() {
+    const menu = document.querySelector('[data-menu]'), panel = document.getElementById('nv-mobile');
+    const open = (o) => { menu.setAttribute('aria-expanded', String(o)); menu.setAttribute('aria-label', o ? 'Close menu' : 'Menu'); panel.classList.toggle('open', o); };
+    if (menu && panel) {
+      menu.addEventListener('click', () => open(menu.getAttribute('aria-expanded') !== 'true'));
+      panel.addEventListener('click', (e) => { if (e.target.closest('a')) open(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') { open(false); menu.focus(); } });
+    }
 
-    /* Seeded PRNG so the graph is identical on every load. */
-    const rnd = ((s) => () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff)(20260804);
-
-    const build = () => {
-      const r = canvas.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const d = dpr();
-      st.w = r.width;
-      st.h = r.height;
-      canvas.width = Math.round(r.width * d);
-      canvas.height = Math.round(r.height * d);
-      ctx.setTransform(d, 0, 0, d, 0, 0);
-
-      const cx = r.width / 2, cy = r.height / 2;
-      const R = Math.min(r.width, r.height) * 0.42;
-      const N = 60, M = 24;
-      const nodes = [];
-
-      /* Rim: three summed sines give the outline its irregular, organic edge. */
-      for (let i = 0; i < N; i++) {
-        const th = (i / N) * Math.PI * 2;
-        const rad = R * (1 +
-          0.115 * Math.sin(th * 3 + 0.7) +
-          0.07 * Math.sin(th * 7 + 2.1) +
-          0.045 * Math.sin(th * 13 + 4.3));
-        nodes.push({ bx: cx + Math.cos(th) * rad, by: cy + Math.sin(th) * rad, x: 0, y: 0, vx: 0, vy: 0, e: 0, edge: true, th: th });
-      }
-      for (let i = 0; i < M; i++) {
-        const th = rnd() * Math.PI * 2, rad = R * (0.12 + rnd() * 0.72);
-        nodes.push({ bx: cx + Math.cos(th) * rad, by: cy + Math.sin(th) * rad, x: 0, y: 0, vx: 0, vy: 0, e: 0, edge: false, th: th });
-      }
-      nodes.forEach((n) => { n.x = n.bx; n.y = n.by; });
-
-      const edges = [];
-      for (let i = 0; i < N; i++) {
-        edges.push({ a: i, b: (i + 1) % N, w: 4.2, o: 0.72 });
-        edges.push({ a: i, b: (i + 2) % N, w: 1.5, o: 0.34 });
-        if (i % 2 === 0) edges.push({ a: i, b: (i + 4) % N, w: 1, o: 0.2 });
-      }
-      /* Interior nodes wire to their seven nearest neighbours. */
-      for (let i = N; i < N + M; i++) {
-        const dl = [];
-        for (let j = 0; j < N + M; j++) {
-          if (j === i) continue;
-          dl.push([Math.hypot(nodes[i].bx - nodes[j].bx, nodes[i].by - nodes[j].by), j]);
-        }
-        dl.sort((p, q) => p[0] - q[0]);
-        for (let k = 0; k < 7 && k < dl.length; k++) edges.push({ a: i, b: dl[k][1], w: 1.1, o: 0.3 });
-      }
-      for (let k = 0; k < 74; k++) {
-        const a = Math.floor(rnd() * N), b = Math.floor(rnd() * (N + M));
-        if (a !== b) edges.push({ a: a, b: b, w: 0.8, o: 0.17 });
-      }
-
-      st.nodes = nodes;
-      st.edges = edges;
-    };
-    build();
-    new ResizeObserver(build).observe(canvas);
-    new IntersectionObserver((es) => { st.vis = es[0].isIntersecting; }, { threshold: 0 }).observe(canvas);
-
-    const onMove = (e) => {
-      const r = canvas.getBoundingClientRect();
-      st.mx = e.clientX - r.left;
-      st.my = e.clientY - r.top;
-    };
-    const onDown = (e) => {
-      const r = canvas.getBoundingClientRect();
-      const cx = e.clientX - r.left, cy = e.clientY - r.top;
-      if (cx < 0 || cy < 0 || cx > r.width || cy > r.height) return;
-      st.nodes.forEach((n) => {
-        const dx = n.x - cx, dy = n.y - cy, d = Math.hypot(dx, dy) || 1;
-        if (d < 240) {
-          const f = (1 - d / 240) * 9;
-          n.vx += (dx / d) * f;
-          n.vy += (dy / d) * f;
-          n.e = 1;
-        }
-      });
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onDown, { passive: true });
-
-    const draw = () => {
-      st.raf = requestAnimationFrame(draw);
-      if (!st.w) return;
-      /* Run the first ~90 frames even while offscreen so it settles before reveal. */
-      if (!st.vis && st.frames > 90) return;
-      st.frames++;
-      st.t += 0.012 * SPEED;
-
-      const n = st.nodes, E = st.edges;
-      ctx.clearRect(0, 0, st.w, st.h);
-
-      for (let i = 0; i < n.length; i++) {
-        const p = n[i];
-        const bx = p.bx + Math.sin(st.t * 0.8 + p.th * 2.3) * (p.edge ? 3.4 : 2);
-        const by = p.by + Math.cos(st.t * 0.7 + p.th * 1.9) * (p.edge ? 3.4 : 2);
-        p.vx += (bx - p.x) * 0.045;
-        p.vy += (by - p.y) * 0.045;
-
-        const dx = p.x - st.mx, dy = p.y - st.my, d = Math.hypot(dx, dy);
-        const R = 120;
-        if (d < R) {
-          const f = 1 - d / R;
-          p.vx += (dx / (d || 1)) * f * 2.2;
-          p.vy += (dy / (d || 1)) * f * 2.2;
-          p.e = Math.max(p.e, f);
-        }
-        p.e *= 0.94;
-        p.vx *= 0.9;
-        p.vy *= 0.9;
-        p.x += p.vx;
-        p.y += p.vy;
-      }
-
-      ctx.lineCap = "round";
-      for (let k = 0; k < E.length; k++) {
-        const e = E[k], a = n[e.a], b = n[e.b];
-        const act = Math.min(1, Math.max(a.e, b.e) * 1.6);
-        ctx.lineWidth = e.w * (1 + act * 0.5);
-        ctx.strokeStyle = act > 0.05
-          ? rgba(Math.min(0.95, e.o + act * 0.5).toFixed(3))
-          : "rgba(23,23,23," + e.o.toFixed(3) + ")";
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-      }
-
-      for (let i = 0; i < n.length; i++) {
-        const p = n[i];
-        const act = Math.min(1, p.e * 1.7);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, (p.edge ? 2.4 : 1.8) * (1 + act * 0.9), 0, Math.PI * 2);
-        ctx.fillStyle = act > 0.05 ? rgba((0.5 + act * 0.5).toFixed(3)) : "rgba(23,23,23,0.7)";
-        ctx.fill();
-      }
-    };
-    st.raf = requestAnimationFrame(draw);
-  }
-
-  /* ===========================================================================
-     Orbits — the hero figure
-     =========================================================================== */
-
-  function orbital(canvas) {
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    const st = { w: 0, h: 0, nodes: [], mx: -9999, my: -9999, raf: 0, vis: true, t: 0 };
-
-    const build = () => {
-      const r = canvas.getBoundingClientRect();
-      if (!r.width) return;
-      const d = dpr();
-      st.w = r.width;
-      st.h = r.height;
-      canvas.width = Math.round(r.width * d);
-      canvas.height = Math.round(r.height * d);
-      ctx.setTransform(d, 0, 0, d, 0, 0);
-
-      const min = Math.min(r.width, r.height) / 2;
-      const orbits = [
-        { rad: min * 0.34, n: 6, spd: 0.16 },
-        { rad: min * 0.58, n: 11, spd: -0.1 },
-        { rad: min * 0.82, n: 16, spd: 0.06 },
-        { rad: min * 0.97, n: 9, spd: -0.035 }
-      ];
-      st.nodes = [];
-      orbits.forEach((o, oi) => {
-        for (let i = 0; i < o.n; i++) {
-          st.nodes.push({
-            rad: o.rad,
-            a: (i / o.n) * Math.PI * 2 + oi * 0.4,
-            spd: o.spd,
-            x: 0, y: 0, ox: 0, oy: 0, e: 0, ring: oi,
-            r: oi === 3 ? 1.6 : oi === 0 ? 3 : 2.1
-          });
-        }
-      });
-    };
-    build();
-    new ResizeObserver(build).observe(canvas);
-    new IntersectionObserver((es) => { st.vis = es[0].isIntersecting; }, { threshold: 0 }).observe(canvas);
-
-    const onMove = (e) => {
-      const r = canvas.getBoundingClientRect();
-      st.mx = e.clientX - r.left;
-      st.my = e.clientY - r.top;
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-
-    const draw = () => {
-      st.raf = requestAnimationFrame(draw);
-      if (!st.vis || !st.w) return;
-      st.t += 0.016 * SPEED;
-
-      const cx = st.w / 2, cy = st.h / 2, n = st.nodes;
-      ctx.clearRect(0, 0, st.w, st.h);
-
-      for (let i = 0; i < n.length; i++) {
-        const p = n[i];
-        p.a += p.spd * 0.006 * SPEED;
-        const wob = Math.sin(st.t * 0.9 + p.a * 2 + p.ring) * (p.ring === 3 ? 4 : 7);
-        const x = cx + Math.cos(p.a) * (p.rad + wob);
-        const y = cy + Math.sin(p.a) * (p.rad + wob);
-
-        /* Nodes get pushed off their orbit near the cursor, then ease back. */
-        const dx = x - st.mx, dy = y - st.my, d = Math.hypot(dx, dy);
-        const R = 140;
-        if (d < R) {
-          const f = 1 - d / R;
-          p.ox += ((dx / (d || 1)) * f * 38 - p.ox) * 0.14;
-          p.oy += ((dy / (d || 1)) * f * 38 - p.oy) * 0.14;
-          p.e = Math.max(p.e, f);
-        } else {
-          p.ox += (0 - p.ox) * 0.07;
-          p.oy += (0 - p.oy) * 0.07;
-        }
-        p.e *= 0.95;
-        p.x = x + p.ox;
-        p.y = y + p.oy;
-      }
-
-      ctx.lineWidth = 1;
-      for (let i = 0; i < n.length; i++) {
-        const a = n[i];
-        for (let j = i + 1; j < n.length; j++) {
-          const b = n[j];
-          const dx = a.x - b.x, dy = a.y - b.y;
-          if (dx > 96 || dx < -96 || dy > 96 || dy < -96) continue;
-          const d = Math.hypot(dx, dy);
-          if (d > 96) continue;
-          const t = 1 - d / 96, e = Math.max(a.e, b.e);
-          ctx.strokeStyle = e > 0.06
-            ? rgba((t * 0.55 * e + t * 0.07).toFixed(3))
-            : "rgba(23,23,23," + (t * 0.13).toFixed(3) + ")";
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-        }
-      }
-
-      for (let i = 0; i < n.length; i++) {
-        const p = n[i];
-        if (p.ring === 0) {
-          ctx.strokeStyle = rgba(0.16);
-          ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.lineTo(p.x, p.y);
-          ctx.stroke();
-        }
-        const e = Math.min(1, p.e * 1.7);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * (1 + e * 0.8), 0, Math.PI * 2);
-        ctx.fillStyle = e > 0.05
-          ? rgba((0.4 + e * 0.55).toFixed(3))
-          : (p.ring === 0 ? "rgba(1,115,70,0.55)" : "rgba(64,64,64,0.4)");
-        ctx.fill();
-      }
-    };
-    st.raf = requestAnimationFrame(draw);
-  }
-
-  /* ===========================================================================
-     Scroll reveals
-     =========================================================================== */
-
-  function reveals() {
-    const nodes = Array.from(document.querySelectorAll("[data-reveal]"));
-    if (!nodes.length) return;
-
-    if (CONFIG.scrollReveal === false || reduce) return;
-
-    nodes.forEach((n) => {
-      n.style.opacity = "0";
-      n.style.transform = "translate3d(0,22px,0)";
-      n.style.transition = "opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1)";
-      n.style.transitionDelay = parseInt(n.dataset.delay || "0", 10) + "ms";
-      n.style.willChange = "opacity, transform";
+    all('[data-pick]').forEach((b) => {
+      const [group, n] = b.dataset.pick.split(':'), i = Number(n);
+      b.addEventListener('click', () => { pick(group, i); if (group === 'step') centre(b); });
+      if (group === 'svc' || group === 'shelf') b.addEventListener('mouseenter', () => pick(group, i));
+      if (group === 'svc') b.addEventListener('focus', () => pick(group, i));
     });
+    all('.nv-case').forEach((c) => ['mouseenter', 'focusin'].forEach((t) => c.addEventListener(t, () => pick('work', Number(c.dataset.case)))));
 
-    const io = new IntersectionObserver((es) => {
-      es.forEach((e) => {
-        if (!e.isIntersecting) return;
-        e.target.style.opacity = "1";
-        e.target.style.transform = "translate3d(0,0,0)";
-        io.unobserve(e.target);
-      });
-    }, { threshold: 0.08, rootMargin: "0px 0px -8% 0px" });
+    all('[data-book]').forEach((b) => b.addEventListener('click', () => {
+      const i = Number(b.dataset.book), o = !state.book[i];
+      state.book[i] = o; b.setAttribute('aria-pressed', String(o)); b.textContent = o ? 'Close the book' : 'Look inside';
+      if (el['B' + i]) { el['B' + i].classList.toggle('open', o); if (still()) books(0); }
+    }));
 
-    nodes.forEach((n) => io.observe(n));
+    const brand = document.getElementById('nv-brand');
+    if (brand) brand.addEventListener('input', () => { state.brand = brand.value; compose(); if (stages.Contact) stages.Contact.say(brand.value); if (relief && !relief.ok) flat(); });
+    all('[data-need]').forEach((b) => b.addEventListener('click', () => {
+      const i = Number(b.dataset.need); state.need[i] = !state.need[i];
+      b.setAttribute('aria-pressed', String(state.need[i])); compose();
+      if (stages.Contact) stages.Contact.ripple((i - 1.5) * 30, 34, 4);
+    }));
+    window.addEventListener('pointermove', (e) => { mouse = [e.clientX, e.clientY]; }, { passive: true });
+  }
+
+  /* Line on the screen that decides which process step is current. */
+  const aim = () => window.innerHeight * (window.innerWidth > 860 ? 0.5 : 0.68);
+  const offset = (n) => { const r = n.getBoundingClientRect(); return r.top + r.height * 0.4 - aim(); };
+  const centre = (n) => window.scrollBy({ top: offset(n), behavior: still() ? 'auto' : 'smooth' });
+
+  /* Taps and sideways drags on a stage. Vertical swipes still scroll the page. */
+  function input(name) {
+    const c = el[name];
+    if (c.dataset.live) return;
+    c.dataset.live = 'true';
+    const at = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    let d = null;
+    c.addEventListener('pointerdown', (e) => { d = { x: e.clientX, y: e.clientY, moved: 0, dx: 0 }; });
+    window.addEventListener('pointermove', (e) => {
+      const s = stages[name];
+      if (!s || !shown.has(c)) return;
+      const p = at(e);
+      s.point(e.pointerType !== 'touch' && p[0] >= 0 && p[1] >= 0 && p[0] <= c.clientWidth && p[1] <= c.clientHeight ? p : null);
+      if (!d) return;
+      const dx = e.clientX - d.x;
+      d.moved += Math.abs(dx) + Math.abs(e.clientY - d.y); d.dx += dx; d.x = e.clientX; d.y = e.clientY;
+      if (d.moved > 5 && s.drag) s.drag(dx);
+    }, { passive: true });
+    window.addEventListener('pointerup', (e) => {
+      const s = stages[name];
+      if (d && s) {
+        if (d.moved < 6) { if (s.tap) s.tap(at(e)); }
+        else if (name === 'Work' && Math.abs(d.dx) > 50) pick('work', clamp(state.work - Math.sign(d.dx), 0, 2));
+      }
+      d = null;
+    });
+    window.addEventListener('pointercancel', () => { d = null; });
+    document.documentElement.addEventListener('pointerleave', () => { if (stages[name]) stages[name].point(null); });
   }
 
   /* ===========================================================================
-     Magnetic hover
+     Stages
      =========================================================================== */
 
-  function magnets() {
-    if (CONFIG.magneticHover === false || reduce) return;
+  function make(name) {
+    if (!el[name] || stages[name] || !relief.ok) return;
+    let s = new STAGES[name](relief, el[name], still());
+    /* No float render targets: the hero falls back to the plain white city. */
+    if (s.mapOk === false) { STAGES.Hero = City; s = new City(relief, el[name], still()); }
+    stages[name] = s;
+    input(name);
+    if (name === 'Services') s.pick(state.svc);
+    if (name === 'Shelf') s.pick(state.shelf);
+    if (name === 'Process') s.pick(state.step);
+    if (name === 'Contact') s.say(state.brand);
+    if (name === 'Work') { if (state.work) s.pick(state.work); s.onPick = (i) => pick('work', i); }
+  }
 
-    document.querySelectorAll("[data-magnet]").forEach((el) => {
-      const amt = parseFloat(el.dataset.magnet) || 5;
-      let raf = 0, tx = 0, ty = 0, cx = 0, cy = 0;
+  function start() {
+    if (!relief) {
+      relief = new Relief();
+      if (relief.cv) {
+        relief.cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop(); });
+        relief.cv.addEventListener('webglcontextrestored', () => { relief = null; start(); });
+      }
+    }
+    shown = new Set();
+    io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) shown.add(e.target); else shown.delete(e.target);
+      const s = Object.values(stages).find((q) => q.el === e.target);
+      if (s) s.dirty = true;
+    }), { rootMargin: '-72px 0px 0px 0px' }); /* a stage hidden behind the header is not drawn */
+    [...Object.keys(STAGES), 'N0', 'B0', 'B1'].forEach((k) => { if (el[k]) io.observe(el[k]); });
+    if (relief.ok) { relief.progs(true); relief.progs(false); make('Hero'); } else flat();
+    last = born = performance.now();
+    cost = 16;
+    raf = requestAnimationFrame(tick);
+  }
 
-      /* `translate` rather than `transform`: elements that are also [data-reveal]
-         carry a transform of their own, and concatenating onto it would pin them
-         at the reveal's 22px start offset the first time they were hovered. */
-      const tick = () => {
-        raf = 0;
-        cx += (tx - cx) * 0.18;
-        cy += (ty - cy) * 0.18;
-        el.style.translate = cx.toFixed(2) + "px " + cy.toFixed(2) + "px";
-        if (Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05) raf = requestAnimationFrame(tick);
-      };
-      const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  function stop() { cancelAnimationFrame(raf); if (io) io.disconnect(); stages = {}; }
 
-      el.addEventListener("pointermove", (e) => {
-        const r = el.getBoundingClientRect();
-        tx = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * amt;
-        ty = ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * amt;
-        kick();
-      });
-      el.addEventListener("pointerleave", () => { tx = 0; ty = 0; kick(); });
+  /* ===========================================================================
+     Every frame
+     =========================================================================== */
+
+  let cost = 16, dpr = 0, cap = 0, hold = 0;
+
+  function tick(now) {
+    raf = requestAnimationFrame(tick);
+    const raw = now - last, dt = clamp(raw / 1000, 0, 0.05), quiet = still();
+    last = now; frame++;
+
+    /* Draw sharper on fast machines, drop a step when frames run long. */
+    if (raw < 200) cost += (raw - cost) * 0.04;
+    const top = Math.min(2, window.devicePixelRatio || 1);
+    if (!dpr) dpr = Math.min(top, 1.5);
+    if (++hold > 90) {
+      if (cost > 25 && dpr > 0.75) { dpr -= 0.25; cap = dpr; hold = 0; }
+      else if (cost < 17.6 && dpr < Math.min(top, cap || top)) { dpr = Math.min(top, dpr + 0.25); hold = 0; }
+    }
+    const sharp = Math.max(0.75, Math.min(dpr, top));
+
+    header();
+    if (relief.ok) {
+      /* Build a stage when it scrolls in, or one at a time once the opening has played. */
+      const next = Object.keys(STAGES).find((k) => el[k] && !stages[k] && (shown.has(el[k]) || (now - born > 3200 && frame % 24 === 0)));
+      if (next) make(next);
+    }
+    if (!quiet) Object.entries(GROUPS).forEach(([k, g]) => {
+      if (!g.every || g.used || !el[g.stage] || !shown.has(el[g.stage])) return;
+      g.clock = (g.clock || 0) + dt;
+      if (g.clock > g.every) { g.clock = 0; pick(k, (state[k] + 1) % g.count, true); }
+    });
+    if (el.Process && shown.has(el.Process)) {
+      let best = 0, d = Infinity;
+      [0, 1, 2, 3].forEach((i) => { const q = Math.abs(offset(el['Step' + i])); if (q < d) { d = q; best = i; } });
+      if (best !== state.step) pick('step', best, true);
+    }
+    const mat = stages.Contact;
+    if (mat && shown.has(mat.el)) { const a = el.Slot.getBoundingClientRect(), b = mat.el.getBoundingClientRect(); if (b.height) mat.anchor = (a.top + a.height / 2 - b.top) / b.height; }
+
+    /* Two stages share the screen between sections: they take turns, so scrolling stays smooth. */
+    const live = Object.values(stages).filter((s) => shown.has(s.el) && (s.ready ? s.ready() : relief.ready(s.F.polar)) && s.fit(sharp));
+    live.forEach((s, i) => {
+      if (s.still) { if (s.dirty) { s.dirty = false; s.step(0, 0); s.draw(); } return; }
+      s.owed = (s.owed || 0) + dt;
+      if (live.length > 1 && (frame + i) % live.length) return;
+      /* Shade only the rows on screen, plus a margin for fast scrolling. */
+      const r = s.el.getBoundingClientRect(), k = s.el.height / r.height;
+      s.clip = [clamp(Math.floor((-140 - r.top) * k), 0, s.el.height), clamp(Math.ceil((window.innerHeight + 140 - r.top) * k), 0, s.el.height)];
+      s.step(Math.min(0.05, s.owed), clamp(-r.top / s.H, -1, 1));
+      s.owed = 0;
+      s.draw();
+    });
+    if (!quiet) books(dt);
+    count(now, quiet);
+  }
+
+  /* Header turns solid as the page scrolls; the menu marks the section being read. */
+  function header() {
+    if (el.Head) {
+      const k = clamp(window.scrollY / 60, 0, 1), s = el.Head.style;
+      s.background = `rgba(255,255,255,${0.92 * k})`;
+      s.backdropFilter = s.webkitBackdropFilter = k > 0.05 ? `blur(${14 * k}px)` : 'none';
+      s.boxShadow = `0 1px 0 rgba(10,10,10,${0.1 * k})`;
+    }
+    if (frame % 12) return;
+    let at = '';
+    SECTIONS.forEach((id) => { const n = document.getElementById(id); if (n && n.getBoundingClientRect().top < window.innerHeight * 0.45) at = id; });
+    if (at === state.at) return;
+    state.at = at;
+    all('[data-nav]').forEach((a) => a.setAttribute('aria-current', String(a.dataset.nav === at)));
+  }
+
+  /* Books lean towards the cursor and slide aside to make room for an open cover. */
+  const pose = [[30, 6, 0], [30, 6, 0]];
+  function books(dt) {
+    pose.forEach((b, i) => {
+      const n = el['B' + i];
+      if (!n || !shown.has(n)) return;
+      const r = n.getBoundingClientRect(), o = state.book[i], quiet = still(), k = quiet ? 1 : 1 - Math.exp(-5 * dt);
+      const x = quiet ? 0 : clamp((mouse[0] - r.left - r.width / 2) / window.innerWidth, -1, 1), y = quiet ? 0 : clamp((mouse[1] - r.top - r.height / 2) / 700, -1, 1);
+      b[0] += ((o ? 8 : 30) + x * 16 - b[0]) * k; b[1] += (6 - y * 6 - b[1]) * k; b[2] += ((o ? 1 : 0) - b[2]) * k;
+      n.firstElementChild.style.transform = `translateX(${(b[2] * 74).toFixed(1)}px) scale(${(1 - b[2] * 0.1).toFixed(3)}) rotateX(${b[1].toFixed(2)}deg) rotateY(${b[0].toFixed(2)}deg)`;
     });
   }
 
-  /* ===========================================================================
-     Count-up stats
-     =========================================================================== */
-
-  function counters() {
-    const nodes = Array.from(document.querySelectorAll("[data-count]"));
-    if (!nodes.length) return;
-
-    const io = new IntersectionObserver((es) => {
-      es.forEach((e) => {
-        if (!e.isIntersecting) return;
-        const el = e.target;
-        io.unobserve(el);
-
-        const target = parseFloat(el.dataset.count);
-        const dec = parseInt(el.dataset.decimals || "0", 10);
-        const suffix = el.dataset.suffix || "";
-
-        if (reduce) {
-          el.textContent = target.toFixed(dec) + suffix;
-          return;
-        }
-
-        const start = performance.now(), dur = 1400;
-        const step = (now) => {
-          const t = Math.min(1, (now - start) / dur);
-          const k = 1 - Math.pow(1 - t, 3);
-          el.textContent = (target * k).toFixed(dec) + suffix;
-          if (t < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      });
-    }, { threshold: 0.4 });
-
-    nodes.forEach((n) => io.observe(n));
+  let counted = false, from = 0;
+  function count(now, quiet) {
+    if (!counted && el.N0 && shown.has(el.N0)) { counted = true; if (!quiet) from = now; }
+    if (!from) return;
+    const t = Math.min(1, (now - from) / 1400), e = 1 - (1 - t) ** 4;
+    [[40, '+', 0], [98.5, '%', 1], [6, '+', 0], [120, '+', 0]].forEach(([v, unit, dec], i) => { if (el['N' + i]) el['N' + i].textContent = (v * e).toFixed(dec) + unit; });
+    if (t >= 1) from = 0;
   }
 
   /* ===========================================================================
-     Process rail — fills as the list scrolls past three-quarter height
+     No WebGL 2: every stage gets a flat drawing of the same scene
      =========================================================================== */
 
-  function progress() {
-    const wrap = document.querySelector(".process-list");
-    const bar = document.querySelector(".process-progress");
-    if (!wrap || !bar) return;
-
-    const onScroll = () => {
-      const r = wrap.getBoundingClientRect();
-      const p = Math.max(0, Math.min(1, (window.innerHeight * 0.75 - r.top) / (r.height || 1)));
-      bar.style.transform = "scaleY(" + p.toFixed(4) + ")";
+  function flat() {
+    const { Plan, SERVICES, STEPS, SHELVES, SHOTS, WHITE, LAND } = NV.plans;
+    const get = (k) => { const c = el[k]; if (!c || !c.clientWidth) return null; c.width = c.clientWidth; c.height = c.clientHeight; const g = c.getContext('2d'); g.W = c.width; g.H = c.height; return g; };
+    const ring = (g, x, y, r, w, colour, a, b) => { g.beginPath(); g.arc(x, y, r, a, b); g.lineWidth = w; g.strokeStyle = colour; g.lineCap = 'round'; g.stroke(); };
+    const hero = get('Hero');
+    if (hero) {
+      const wide = hero.W > 860, x = wide ? hero.W * 0.715 : hero.W / 2, y = wide ? hero.H * 0.545 : hero.H - 230, k = wide ? hero.W / 1440 : hero.W / 560;
+      for (let r = 74; r < 620; r += 46) ring(hero, x, y, r * k, 1, '#dfe4e1', 0, 7);
+      ring(hero, x, y, 184 * k, 32 * k, '#1a1c1b', 0, Math.PI * 1.5);
+      hero.beginPath(); hero.arc(x, y, 36 * k, 0, 7); hero.fillStyle = '#017346'; hero.fill();
+    }
+    const plan = (k, list, i, ground) => {
+      const g = get(k); if (!g) return;
+      const P = new Plan(96, 72, 0, ground, 1, 4, 4); list[i](P);
+      const c = document.createElement('canvas'); c.width = 96; c.height = 72;
+      const q = c.getContext('2d'), d = q.createImageData(96, 72);
+      for (let p = 0; p < 96 * 72; p++) { d.data.set([P.c[p * 3], P.c[p * 3 + 1], P.c[p * 3 + 2], 255], p * 4); }
+      q.putImageData(d, 0, 0);
+      const s = Math.min(g.W / 100, g.H / 76); g.imageSmoothingEnabled = false; g.drawImage(c, (g.W - 96 * s) / 2, (g.H - 72 * s) / 2, 96 * s, 72 * s);
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-  }
-
-  /* ===========================================================================
-     Mobile nav
-     =========================================================================== */
-
-  function mobileNav() {
-    const toggle = document.querySelector(".nav-toggle");
-    const menu = document.querySelector(".mobile-nav");
-    if (!toggle || !menu) return;
-
-    const setOpen = (open) => {
-      toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-      menu.hidden = !open;
-    };
-
-    toggle.addEventListener("click", () => {
-      setOpen(toggle.getAttribute("aria-expanded") !== "true");
-    });
-    menu.addEventListener("click", (e) => {
-      if (e.target.tagName === "A") setOpen(false);
-    });
-    /* Leaving the mobile breakpoint should not strand the panel open. */
-    window.matchMedia("(min-width: 901px)").addEventListener("change", (e) => {
-      if (e.matches) setOpen(false);
-    });
+    plan('Services', SERVICES, state.svc, WHITE); plan('Shelf', SHELVES, state.shelf, WHITE); plan('Process', STEPS, state.step, LAND);
+    const mat = get('Contact');
+    if (mat) {
+      const a = el.Slot.getBoundingClientRect(), b = el.Contact.getBoundingClientRect(), t = (state.brand.trim() || 'Your brand').toUpperCase();
+      mat.fillStyle = '#ffffff'; mat.textAlign = 'center'; mat.textBaseline = 'middle';
+      mat.font = `800 ${Math.min(a.height * 0.5, mat.W * 1.15 / t.length)}px Archivo, sans-serif`; mat.fillText(t, mat.W / 2, a.top + a.height / 2 - b.top);
+    }
+    const work = get('Work');
+    if (work) {
+      const img = new Image();
+      img.onload = () => { const k = Math.min(work.W * 0.8 / img.width, work.H * 0.86 / img.height); work.clearRect(0, 0, work.W, work.H); work.drawImage(img, (work.W - img.width * k) / 2, (work.H - img.height * k) / 2, img.width * k, img.height * k); };
+      img.src = SHOTS[state.work][0];
+    }
   }
 
   /* ===========================================================================
      Boot
      =========================================================================== */
 
-  const init = () => {
-    const density = CONFIG.particleDensity;
-
-    field(document.querySelector(".hero-canvas"), {
-      density: 0.00016 * density, connect: 118, dot: [1.1, 2.6], interactive: true
-    });
-    field(document.querySelector(".cta-canvas"), {
-      density: 0.00009 * density, connect: 130, dot: [1, 2.4], interactive: true
-    });
-    mesh(document.querySelector(".work-canvas"));
-    orbital(document.querySelector(".figure-canvas"));
-
-    reveals();
-    magnets();
-    counters();
-    progress();
-    mobileNav();
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
-})();
+  controls();
+  ['shelf', 'svc', 'work', 'step'].forEach(show);
+  start();
+  reduce.addEventListener('change', () => { stop(); start(); });
+  window.addEventListener('resize', () => { if (relief && !relief.ok) flat(); });
+  /* The mat draws letters with Archivo, so rebuild them once the font is in. */
+  if (document.fonts) document.fonts.load('800 40px Archivo').then(() => { const m = stages.Contact; if (m) { m.word = null; m.say(state.brand); } }).catch(() => {});
+  /* The hero starts its city just past the headline, so it looks again when a font changes the width. */
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const h = stages.Hero; if (h) h.look = h.dirty = true; });
+})(window.Novaryn);
