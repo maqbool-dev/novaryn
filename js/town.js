@@ -11,7 +11,7 @@
    ============================================================================= */
 ((NV) => {
   'use strict';
-  const { Stage, random, ramp, unit } = NV.kit, { BALL, clamp } = NV;
+  const { Stage, random, ramp, unit } = NV.kit, { clamp } = NV;
 
   /* The hero city as a real architect's model: curved buildings in plaster and basswood, moss trees,
      a canal, small cars and people, sunlight with soft shadows and light bouncing between walls.
@@ -20,7 +20,7 @@
   precision highp float; precision highp int; precision highp sampler2D;
   INVARIANT
   const float TAU = 6.28318530718;
-  uniform float uT, uGrow, uPress; uniform float uRot[8]; uniform vec4 uCur, uBall; uniform vec4 uEv[6]; uniform int uN;
+  uniform float uT, uGrow, uPress; uniform float uRot[8], uRotM[8]; uniform vec4 uCur, uBall; uniform vec4 uEv[6]; uniform int uN;
   float hash(vec2 p) { uvec2 q = uvec2(ivec2(floor(p + .5))) * uvec2(1597334673u, 3812015801u); return float(((q.x ^ q.y) * 1597334673u) >> 8) / 16777215.; }
   float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
   float fbm(vec2 p) { return noise(p) * .55 + noise(p * 2.1 + 7.) * .3 + noise(p * 4.3 + 19.) * .15; }
@@ -77,22 +77,23 @@
   `;
   /* ---- buildings and everything else made of curved blocks ---- */
   const TOWN_BLOCK_VS = (map) => TOWN_COMMON_V + `
-  layout(location=0) in vec3 aP; layout(location=1) in float aF; layout(location=2) in vec4 aA; layout(location=3) in vec4 aB; layout(location=4) in vec4 aC; layout(location=6) in vec4 aL;
-  uniform mat4 uVP; out vec3 vP, vN; out vec4 vS; flat out vec4 vC; flat out vec4 vD; flat out float vF; out float vB; flat out float vK;
+  layout(location=0) in vec3 aP; layout(location=1) in float aF; layout(location=2) in vec4 aA; layout(location=3) in vec4 aB; layout(location=4) in vec4 aC; layout(location=6) in vec4 aL; layout(location=7) in vec4 aM;
+  uniform mat4 uVP; out vec3 vP, vN, vM; out vec4 vS; flat out vec4 vC; flat out vec4 vD; flat out float vF; out float vB; flat out float vK;
   void main() {
     float rot = uRot[int(aB.w)], r = mix(aA.x, aA.y, aP.x), a = mix(aA.z, aA.w, aP.z) + rot; vec2 e = vec2(cos(a), sin(a));
-    float up = aL.x * aL.w, sc = aL.y * aL.w, g = aL.z, tri = 1. - abs(2. * aP.x - 1.), top = aB.x + aB.z * tri, y = up + (aB.y + aP.y * top) * sc + .05 + .03 * step(.01, aB.y) + .004 * aC.w; if (aP.y < .5 && aB.y == 0.) y = -1.;
+    float up = aL.x * aL.w, sc = aL.y * aL.w, g = aL.z, tri = 1. - abs(2. * aP.x - 1.), top = aB.x + aB.z * tri, sit = .05 + .03 * step(.01, aB.y) + .004 * aC.w, y = up + (aB.y + aP.y * top) * sc + sit, ym = aM.x * aM.w + (aB.y + aP.y * top) * aM.y * aM.w + sit, am = a - rot + uRotM[int(aB.w)]; if (aP.y < .5 && aB.y == 0.) y = ym = -1.;
+    vM = vec3(cos(am) * r, ym, sin(am) * r);
     vK = aL.w; vB = g; vP = vec3(e.x * r, y, e.y * r); float w = (aA.y - aA.x) * .5, s = aB.z / w;
     vN = aF < .5 ? normalize(vec3(-e.x * s, 1., -e.y * s)) : aF < 1.5 ? normalize(vec3(e.x * s, 1., e.y * s)) : aF < 2.5 ? vec3(e.x, 0., e.y) : aF < 3.5 ? vec3(-e.x, 0., -e.y) : aF < 4.5 ? vec3(e.y, 0., -e.x) : vec3(-e.y, 0., e.x);
     float arc = (aA.w - aA.z) * r; vS = vec4(aF < 1.5 ? vec2(aP.z * arc, (aP.x - .5) * 2. * w) : aF < 3.5 ? vec2(aP.z * arc, (y - up) / max(sc, .05)) : vec2(aP.x * 2. * w, (y - up) / max(sc, .05)), aP.x, aP.z); vC = aC; vD = vec4(aB.x, aB.y, 2. * w, (aA.w - aA.z) * (aA.x + aA.y) * .5); vF = aF; gl_Position = uVP * vec4(vP, 1.);
   }`;
   const TOWN_BLOCK_FS = (map) => TOWN_COMMON + TOWN_LIGHT + `
-  in vec3 vP, vN; in vec4 vS; flat in vec4 vC; flat in vec4 vD; flat in float vF; in float vB; flat in float vK; out vec4 o;
+  in vec3 vP, vN, vM; in vec4 vS; flat in vec4 vC; flat in vec4 vD; flat in float vF; in float vB; flat in float vK; out vec4 o;
   vec3 stuff(float m, vec2 p, float seed) { return m < .5 ? plaster(p, seed) : m < 1.5 ? wood(p, seed) : m < 2.5 ? ink(p, seed) : m < 3.5 ? grass(vP.xz) : vec3(.10, .13, .14); }
   void main() {
     bool roof = vF < 1.5; vec3 N = normalize(vN); float seed = vC.z; vec3 alb = stuff(roof ? vC.y : vC.x, vS.xy, seed);
     ${map ? 'if (roof) alb = mix(alb, grass(vP.xz), vB * step(vC.w, 1.5) * .9); o = vec4(vP.y, alb * .8);' : `
-    float glow = 0., gloss = 0., real = smoothstep(.10, .45, vK), S = dot(N, uSunDir) > 0. ? sunlit(vP, N) : 0.; vec3 paper = vec3(1.);
+    float glow = 0., gloss = 0., real = smoothstep(.10, .45, vK), S = dot(N, uSunDir) > 0. ? sunlit(vM, N) : 0.; vec3 paper = vec3(1.);
     if (real < 1.) {
       vec2 s = scr(); float a = inkAt(s), px = max(length(fwidth(vP.xz)) * .75, 1e-3), sh = roof ? S : .5; vec3 wash = vC.w > 2.5 && vC.w < 3.5 || vC.y > 2.5 ? vec3(.80, .90, .755) : vC.y > 1.5 ? vec3(.74, .77, .76) : vC.y > .5 ? mix(vec3(.945, .905, .845), vec3(.975, .95, .905), seed) : vec3(.985, .985, .975);
       vec2 e = vec2((.5 - abs(vS.z - .5)) * vD.z, (.5 - abs(vS.w - .5)) * vD.w); vec2 ra = normalize(vP.xz + 1e-4), ta = vec2(-ra.y, ra.x); float away = max(e.x < e.y ? -dot(ra * sign(vS.z - .5), uSunDir.xz) : -dot(ta * sign(vS.w - .5), uSunDir.xz), 0.);
@@ -115,7 +116,7 @@
       }
       if (vC.w > 3.5) { float l = abs(fract(vS.x * 2.3) - .5) * 2.; alb *= .6 + .4 * smoothstep(.0, .3, l); }
     }
-    vec3 c = lit(vP, N, alb, S); if (gloss > 0.) { vec3 V = normalize(uCam - vP), R = reflect(-V, N); c += gloss * uSkyCol * .16 * pow(1. - max(dot(N, V), 0.), 2.) * smoothstep(-.1, .5, R.y); } c += glow * vec3(1., .72, .38);
+    vec3 c = lit(vM, N, alb, S); if (gloss > 0.) { vec3 V = normalize(uCam - vP), R = reflect(-V, N); c += gloss * uSkyCol * .16 * pow(1. - max(dot(N, V), 0.), 2.) * smoothstep(-.1, .5, R.y); } c += glow * vec3(1., .72, .38);
     o = vec4(mix(paper, film(c), real), 1.);`}
   }`;
   /* ---- ground: plaza paving, ring roads, canal, card base ---- */
@@ -154,19 +155,20 @@
   }`;
   /* ---- trees and hedges: little clumps of dyed moss ---- */
   const TOWN_TREE_VS = TOWN_COMMON_V + `
-  layout(location=0) in vec3 aP; layout(location=2) in vec4 aA; layout(location=3) in vec4 aB; layout(location=6) in vec4 aL; uniform mat4 uVP; out vec3 vP, vN, vO; flat out vec2 vC; out float vL; flat out float vK; out vec2 vR;
+  layout(location=0) in vec3 aP; layout(location=2) in vec4 aA; layout(location=3) in vec4 aB; layout(location=6) in vec4 aL; layout(location=7) in vec4 aM; uniform mat4 uVP; out vec3 vP, vN, vO, vM; flat out vec2 vC; out float vL; flat out float vK; out vec2 vR;
   void main() {
     float a = aA.y + uRot[int(aA.w)], s = aA.z, up = aL.x * aL.w, sc = aL.y, g = aL.z; vK = aL.w; vR = aP.xz; vec2 e = vec2(cos(a), sin(a)) * aA.x;
     if (aB.z > .5) { float k = clamp(g * 1.35 - aB.x * .35, 0., 1.); s *= k * (1. + .55 * sin(k * 3.14159) * (1. - k)); } s *= smoothstep(0., .6, sc) * mix(.86, 1., vK);
     vec3 q = aP; float n = noise(aP.xy * 2.3 + aB.x * 40.) + noise(aP.yz * 2.7 + aB.x * 17.) - 1.; q *= 1. + n * .34; q.y *= aB.w; vO = aP * 2. + aB.x * 30.; vN = normalize(aP + vec3(n * .3)); float h = (q.y + aB.w * .92) * s * max(vK, .03) + .1; vL = clamp(q.y * .5 + .55, 0., 1.);
     vec2 sw = vec2(sin(uT * 1.3 + e.x * .4), cos(uT * 1.1 + e.y * .4)) * .05 * h; vP = vec3(e.x + q.x * s + sw.x, up + aB.y * sc * vK + h, e.y + q.z * s + sw.y); vC = aB.xz; gl_Position = uVP * vec4(vP, 1.);
+    float am = aA.y + uRotM[int(aA.w)]; vM = vP + vec3(cos(am) * aA.x - e.x, aM.x * aM.w + aB.y * aM.y * aM.w - up - aB.y * sc * vK, sin(am) * aA.x - e.y);
   }`;
   const TOWN_TREE_FS = (map) => TOWN_COMMON + TOWN_LIGHT + `
-  in vec3 vP, vN, vO; flat in vec2 vC; in float vL; flat in float vK; in vec2 vR; out vec4 o;
+  in vec3 vP, vN, vO, vM; flat in vec2 vC; in float vL; flat in float vK; in vec2 vR; out vec4 o;
   void main() {
     float s = vC.x, n = noise(vO.xy * 2.4) * .6 + noise(vO.yz * 5.) * .4; vec3 alb = mix(mix(vec3(.045, .105, .045), vec3(.10, .185, .07), s), vec3(.24, .33, .12), n * n) * (.75 + .5 * n);
     ${map ? 'o = vec4(vP.y, alb);' : `float real = smoothstep(.10, .45, vK); vec3 paper = vec3(1.); if (real < 1.) { float d = length(vR), px = fwidth(d); paper = sheet(mix(vec3(.80, .90, .74), vec3(.88, .94, .82), s), max(stroke(1. - d, .10, px), stroke(d, .10, px) * .7) * .8, inkAt(scr()), 1.); if (real <= 0.) { o = vec4(paper, 1.); return; } }
-    vec3 N = normalize(vN + (vec3(noise(vO.xy * 6.), noise(vO.yz * 6.), noise(vO.zx * 6.)) - .5) * 1.1); vec3 b; float k = skylight(vP, vec3(0., 1., 0.), b), nl = clamp((dot(N, uSunDir) + .35) / 1.35, 0., 1.), sh = sunlit(vP + vec3(0., .25, 0.), N);
+    vec3 N = normalize(vN + (vec3(noise(vO.xy * 6.), noise(vO.yz * 6.), noise(vO.zx * 6.)) - .5) * 1.1); vec3 b; float k = skylight(vM, vec3(0., 1., 0.), b), nl = clamp((dot(N, uSunDir) + .35) / 1.35, 0., 1.), sh = sunlit(vM + vec3(0., .25, 0.), N);
     o = vec4(mix(paper, film(alb * (uSunCol * nl * mix(.25, 1., sh) * 1.25 * cloud(vP.xz) + uSkyCol * (.35 + .65 * k) * mix(.35, 1., vL) + b * .4)), real), 1.);`}
   }`;
   /* ---- cars, boats and people ---- */
@@ -186,17 +188,37 @@
   layout(location=0) in vec3 aP; layout(location=2) in vec4 aA; uniform mat4 uVP; out vec3 vP; out float vW;
   void main() { float t = uT * aA.z / aA.x + aA.y, glide = smoothstep(-.2, .5, sin(uT * .45 + aA.w * 9.)), w = mix(.22, sin(uT * 8.5 + aA.y * 31.) * .75, glide), s = abs(aP.x); vec2 e = vec2(cos(t), sin(t)), c = vec2(9., -6.) * sin(aA.w * 7.); vec3 q = vec3(aP.x, s < .5 ? s * w : .5 * w + (s - .5) * w * .35, aP.z) * .78; vP = vec3(c.x + e.x * (aA.x + q.x) - e.y * q.z, 15. + aA.w * 5. + q.y, c.y + e.y * (aA.x + q.x) + e.x * q.z); vW = (s < .5 ? w : w * .35) * sign(aP.x); gl_Position = uVP * vec4(vP, 1.); }`;
   const TOWN_BIRD_FS = TOWN_COMMON + `in vec3 vP; in float vW; out vec4 o; void main() { o = vec4(mix(vec3(.80, .82, .84), vec3(.99), clamp(.6 - vW, 0., 1.)), 1.); }`;
-  /* ---- the dot: a ball of living moss, drawn as thin shells of blades ---- */
+  /* ---- the dot: a ball of living moss ----
+     Its blades are only two or three pixels wide, so one look per pixel makes them flicker whenever the ball
+     rolls. Each pixel looks along 16 lines instead and averages what they hit. Light changes slowly over the
+     ball, so it is worked out once per pixel. */
   const TOWN_BALL_VS = TOWN_COMMON + `
-  layout(location=0) in vec3 aP; uniform mat4 uVP; uniform mat3 uTurn; uniform vec3 uSquash; out vec3 vP, vN, vO; out float vK; const float SHELLS = 20.;
-  void main() { vK = float(gl_InstanceID) / (SHELLS - 1.); vec3 n = aP, w = uTurn * n; float r = uBall.w * (.925 + .085 * vK); vec3 droop = vec3(0., -.05, 0.) * vK * vK * uBall.w * .5; vP = (w * r + droop) * uSquash + uBall.xyz; vN = w; vO = n; gl_Position = uVP * vec4(vP, 1.); }`;
+  uniform mat4 uVP; uniform vec3 uSquash, uEye; out vec3 vP;
+  void main() { vec3 to = normalize(uBall.xyz - uEye), side = normalize(cross(to, vec3(0., 1., 0.))); vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vP = uBall.xyz + (side * q.x + cross(side, to) * q.y) * uBall.w * 1.1 * max(uSquash.x, uSquash.y); gl_Position = uVP * vec4(vP, 1.); }`;
   const TOWN_BALL_FS = TOWN_COMMON + TOWN_LIGHT + `
-  in vec3 vP, vN, vO; in float vK; out vec4 o;
+  in vec3 vP; uniform mat4 uVP; uniform mat3 uTurn; uniform vec3 uSquash; uniform float uFine; out vec4 o; const int RAYS = 16, STEPS = 9;
+  /* Where a blade stands in its cell, and how tall it is. */
+  vec3 rnd3(vec2 p) { uvec3 v = uvec3(uvec2(ivec2(p)), 7u) * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return vec3(v >> 8u) / 16777215.; }
   void main() {
-    vec3 q = vO, m = abs(q); vec2 uv; float f; if (m.y > m.x && m.y > m.z) { uv = q.xz / m.y; f = 0.; } else if (m.x > m.z) { uv = q.yz / m.x; f = 3.; } else { uv = q.xy / m.z; f = 6.; } if ((m.y > m.x && m.y > m.z ? q.y : m.x > m.z ? q.x : q.z) < 0.) f += 1.;
-    uv = uv * 29. + f * 37.; vec2 id = floor(uv), c = fract(uv) - .5; float h = hash(id + 3.); vec2 j = (vec2(hash(id + 11.), hash(id + 23.)) - .5) * .5; float clump = noise(uv * .23 + 5.), len = (.45 + .55 * h) * (.6 + .5 * clump); if (vK > .04 && (vK > len || length(c - j) > mix(.62, .10, vK / len))) discard;
-    vec3 N = normalize(vN); float patch0 = noise(q.xy * 2.6 + 3.) * .5 + noise(q.yz * 2.9 + 9.) * .5; vec3 alb = mix(vec3(.006, .040, .018), mix(vec3(.012, .150, .062), mix(vec3(.060, .260, .085), vec3(.16, .30, .075), patch0 * h), h * .7 + clump * .35), .10 + .95 * vK); float nl = clamp((dot(N, uSunDir) + .3) / 1.3, 0., 1.), sh = nl > 0. ? sunlit(vP + N * .3, N) : 0., low = clamp((vP.y - uBall.y) / uBall.w * .5 + .62, .12, 1.);
-    o = vec4(film(alb * (uSunCol * nl * sh * 1.15 + uSkyCol * low * .95) + alb * vec3(.22, .2, .12) * (1. - low)), 1.);
+    /* This pixel's line of sight from level with the middle of the ball, measured so that a squashed ball is round again. */
+    vec3 see = normalize(vP - uCam), to = normalize(uBall.xyz - uCam), at = vP - uBall.xyz; at = (at - see * dot(at, to) / dot(see, to)) / uSquash; vec3 ax = dFdx(at), ay = dFdy(at), d = see / uSquash; float R = uBall.w, a = dot(d, d);
+    float b0 = dot(at, d), far = length(at - d * b0 / a); if (far > R * 1.04 + length(ax) + length(ay)) discard; vec3 P = at - d * (b0 + sqrt(max(b0 * b0 - a * (dot(at, at) - R * R * .98), 0.))) / a, N = normalize(P), n0 = N * uTurn; P = P * uSquash + uBall.xyz;
+    float nl = clamp((dot(N, uSunDir) + .3) / 1.3, 0., 1.), sh = nl > 0. ? sunlit(P + N * .3, N) : 0., low = clamp((P.y - uBall.y) / R * .5 + .62, .12, 1.); vec3 light = uSunCol * nl * sh * 1.15 + uSkyCol * low * .95 + vec3(.22, .2, .12) * (1. - low);
+    float patch0 = noise(n0.xy * 2.6 + 3.) * .5 + noise(n0.yz * 2.9 + 9.) * .5, hits = 0.; vec3 sum = vec3(0.);
+    for (int i = 0; i < RAYS; i++) {
+      vec2 s = fract(.5 + float(i) * vec2(.7548777, .5698403)) - .5; vec3 e0 = at + ax * s.x + ay * s.y; float above = 1., clump = -1., tall = 1.; vec2 last = vec2(1e5); vec3 leaf[4];
+      /* Down through the moss, from the tips to the ball underneath, until this line meets a blade. */
+      for (int k = STEPS; k >= 0; k--) {
+        float v = float(k) / float(STEPS), r = R * (.925 + .085 * v); vec3 e = e0 + vec3(0., .025 * R * v * v, 0.); float b = dot(e, d), q = b * b - a * (dot(e, e) - r * r); if (q < 0.) continue;
+        vec3 n = (e - d * (b + sqrt(q)) / a) * uTurn, m = abs(n), g = m.y > m.x && m.y > m.z ? vec3(n.xz / m.y, n.y < 0. ? 1. : 0.) : m.x > m.z ? vec3(n.yz / m.x, n.x < 0. ? 4. : 3.) : vec3(n.xy / m.z, n.z < 0. ? 7. : 6.);
+        vec2 uv = atan(g.xy) * uFine, cell = floor(uv - .5) + g.z * 97.; if (clump < 0.) { clump = noise(uv * 6.67 / uFine + g.z * 37. + 5.); tall = .6 + .5 * clump; } if (v > tall) { above = v; continue; }
+        if (cell != last) { last = cell; for (int j = 0; j < 4; j++) leaf[j] = rnd3(cell + vec2(j & 1, j >> 1)); } float top = 0., tint = .5; uv -= cell - g.z * 97. + .5;
+        for (int j = 0; j < 4; j++) { vec3 c = leaf[j]; float y = (.45 + .55 * c.z) * tall * clamp((.72 - length(uv - vec2(j & 1, j >> 1) - (c.xy - .5) * .85)) / .6, 0., 1.); if (y > top) { top = y; tint = c.z; } }
+        if (v > top && k > 0) { above = v - top; continue; } if (k < STEPS) v += (top - v) / (above + top - v + 1e-4) / float(STEPS); v = clamp(v, 0., 1.);
+        vec3 alb = mix(vec3(.006, .040, .018), mix(vec3(.012, .150, .062), mix(vec3(.060, .260, .085), vec3(.16, .30, .075), patch0 * tint), tint * .7 + clump * .35), .10 + .95 * v); sum += film(alb * light * mix(.78, 1.12, v)); hits++; break;
+      }
+    }
+    if (hits < .5) discard; o = vec4(sum, hits) / float(RAYS); vec4 z = uVP * vec4(P, 1.); gl_FragDepth = z.z / z.w * .5 + .5;
   }`;
   const TOWN_QUAD_VS = `#version 300 es
   out vec2 uv; void main() { uv = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(uv * 2. - 1., 0., 1.); }`;
@@ -260,9 +282,9 @@
       const t = (1 + Math.sqrt(5)) / 2, nv = (p) => { const l = Math.hypot(...p); return p.map((x) => x / l); }, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(nv), ico = [];
       [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]].forEach((f) => { const [a, b, c] = f.map((i) => V[i]), m = (p, q) => nv(p.map((x, i) => x + q[i])), d = m(a, b), e = m(b, c), g = m(c, a); [[a, d, g], [b, e, d], [c, g, e], [d, e, g]].forEach((tr) => { if (tr[0][1] + tr[1][1] + tr[2][1] > -1.35) tr.forEach((p) => ico.push(...p)); }); });
       const mesh = (verts, stride, attrs, inst, per) => { const a = gl.createVertexArray(); gl.bindVertexArray(a); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW); attrs.forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride * 4, o * 4); }); let count = 0; if (inst) { const w = inst[0].length, d = gl.createBuffer(); count = inst.length; gl.bindBuffer(gl.ARRAY_BUFFER, d); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(inst.flat()), gl.STATIC_DRAW); per.forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, w * 4, o * 4); gl.vertexAttribDivisor(i, 1); }); } gl.bindVertexArray(null); return { a, n: verts.length / stride, count }; };
-      this.mBlock = mesh(v, 4, [[0, 3, 0], [1, 1, 3]], this.blocks, [[2, 4, 0], [3, 4, 4], [4, 4, 8]]); this.mTree = mesh(ico, 3, [[0, 3, 0]], this.trees, [[2, 4, 0], [3, 4, 4]]); this.mMote = mesh(box, 4, [[0, 3, 0], [1, 1, 3]], this.motes, [[2, 4, 0], [3, 4, 4]]); this.mGround = mesh([-1, 0, -1, -1, 0, 1, 1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0, -1], 3, [[0, 3, 0]]); this.mBall = mesh(BALL, 3, [[0, 3, 0]]); { const rb = random(5), f = []; for (let k = 0; k < 3; k++) for (let i = 0; i < 6; i++) f.push([30 + k * 13 + (i % 3) * 1.9, k * 2.2 + Math.abs(i - 2.5) * 0.05 + rb() * 0.03, 5 + k, k * 0.31 + rb() * 0.05]); const bird = []; [-1, 1].forEach((s) => [[0, .30], [0, -.10], [.5, .16], [.5, .16], [0, -.10], [.5, -.06], [.5, .16], [.5, -.06], [1.15, -.22]].forEach(([x, z]) => bird.push(x * s, 0, z))); bird.push(-.07, 0, .5, .07, 0, .5, 0, 0, -.42, -.07, 0, .5, 0, 0, .62, .07, 0, .5); this.mBird = mesh(bird, 3, [[0, 3, 0]], f, [[2, 4, 0]]); } this.empty = gl.createVertexArray();
+      this.mBlock = mesh(v, 4, [[0, 3, 0], [1, 1, 3]], this.blocks, [[2, 4, 0], [3, 4, 4], [4, 4, 8]]); this.mTree = mesh(ico, 3, [[0, 3, 0]], this.trees, [[2, 4, 0], [3, 4, 4]]); this.mMote = mesh(box, 4, [[0, 3, 0], [1, 1, 3]], this.motes, [[2, 4, 0], [3, 4, 4]]); this.mGround = mesh([-1, 0, -1, -1, 0, 1, 1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0, -1], 3, [[0, 3, 0]]); { const rb = random(5), f = []; for (let k = 0; k < 3; k++) for (let i = 0; i < 6; i++) f.push([30 + k * 13 + (i % 3) * 1.9, k * 2.2 + Math.abs(i - 2.5) * 0.05 + rb() * 0.03, 5 + k, k * 0.31 + rb() * 0.05]); const bird = []; [-1, 1].forEach((s) => [[0, .30], [0, -.10], [.5, .16], [.5, .16], [0, -.10], [.5, -.06], [.5, .16], [.5, -.06], [1.15, -.22]].forEach(([x, z]) => bird.push(x * s, 0, z))); bird.push(-.07, 0, .5, .07, 0, .5, 0, 0, -.42, -.07, 0, .5, 0, 0, .62, .07, 0, .5); this.mBird = mesh(bird, 3, [[0, 3, 0]], f, [[2, 4, 0]]); } this.empty = gl.createVertexArray();
       /* rc, ac, group and a little randomness per building and tree, plus the buffer they fill each frame */
-      const alive = (m, list, rc, g, sd) => { m.at = new Float32Array(list.flatMap((q) => [q[rc], q[rc + 1], q[g], q[sd]])); m.life = new Float32Array(list.length * 4); m.buf = gl.createBuffer(); gl.bindVertexArray(m.a); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferData(gl.ARRAY_BUFFER, m.life, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 16, 0); gl.vertexAttribDivisor(6, 1); gl.bindVertexArray(null); }; alive(this.mBlock, this.blocks, 12, 7, 10); alive(this.mTree, this.trees, 8, 3, 4);
+      const alive = (m, list, rc, g, sd) => { m.at = new Float32Array(list.flatMap((q) => [q[rc], q[rc + 1], q[g], q[sd]])); m.life = new Float32Array(list.length * 4); m.buf = gl.createBuffer(); gl.bindVertexArray(m.a); gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferData(gl.ARRAY_BUFFER, m.life, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 16, 0); gl.vertexAttribDivisor(6, 1); m.was = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.was); gl.bufferData(gl.ARRAY_BUFFER, m.life, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 4, gl.FLOAT, false, 16, 0); gl.vertexAttribDivisor(7, 1); gl.bindVertexArray(null); }; alive(this.mBlock, this.blocks, 12, 7, 10); alive(this.mTree, this.trees, 8, 3, 4);
       const R = this.R, P = this.P = { block: R.prog(TOWN_BLOCK_VS(0), TOWN_BLOCK_FS(0)), blockM: R.prog(TOWN_BLOCK_VS(1), TOWN_BLOCK_FS(1)), ground: R.prog(TOWN_GROUND_VS, TOWN_GROUND_FS(0)), groundM: R.prog(TOWN_GROUND_VS, TOWN_GROUND_FS(1)), tree: R.prog(TOWN_TREE_VS, TOWN_TREE_FS(0)), treeM: R.prog(TOWN_TREE_VS, TOWN_TREE_FS(1)), mote: R.prog(TOWN_MOTE_VS, TOWN_MOTE_FS), ball: R.prog(TOWN_BALL_VS, TOWN_BALL_FS), bird: R.prog(TOWN_BIRD_VS, TOWN_BIRD_FS), lens: R.prog(TOWN_QUAD_VS, TOWN_LENS_FS), blockZ: R.prog(TOWN_BLOCK_VS(0), TOWN_FLAT_FS) }; this.list = Object.values(P);
       gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); const n = this.HM; this.tMap = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tMap); gl.texStorage2D(gl.TEXTURE_2D, Math.log2(n) + 1, gl.RGBA16F, n, n); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, x]) => gl.texParameteri(gl.TEXTURE_2D, k, x));
       this.fMap = gl.createFramebuffer(); const d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, n, n); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fMap); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tMap, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); this.mapOk = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -320,11 +342,16 @@
     }
     draw() {
       const gl = this.gl, R = this.R, { cam, b, P } = this, w = this.el.width, h = this.el.height; this.targets(w, h); this.breathe(this.mBlock, this.dt); this.breathe(this.mTree, this.dt); const ev = new Float32Array(24); this.ev.forEach((e, i) => ev.set([e.x, e.z, e.t, e.amp], i * 4)); const E = this.E, sun = this.sun;
-      const top = new Float32Array([1 / E, 0, 0, 0, 0, 0, -0.02, 0, 0, 1 / E, 0, 0, 0, 0, 0, 1]), use = (q, vp) => { const u = q.u; gl.useProgram(q.p); gl.uniform1f(u.uT, this.T); gl.uniform1f(u.uGrow, this.grow); gl.uniform1f(u.uPress, this.press || 0); if (u['uRot[0]']) gl.uniform1fv(u['uRot[0]'], this.rot); if (u['uEv[0]']) gl.uniform4fv(u['uEv[0]'], ev); if (u.uN) gl.uniform1i(u.uN, this.ev.length); gl.uniform4f(u.uCur, this.cur[0], this.cur[1], this.cur[2], 70); gl.uniform4f(u.uBall, b.x, b.y, b.z, 4.4); if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, vp); if (u['uRoads[0]']) gl.uniform4fv(u['uRoads[0]'], new Float32Array(this.roads.flat())); if (u.uCanal) gl.uniform2fv(u.uCanal, this.canal); if (u.uPad) gl.uniform3fv(u.uPad, this.pad || [17, -17, 0]); if (u.uEdge) gl.uniform4fv(u.uEdge, this.edge); if (u.uLens) gl.uniform4f(u.uLens, this.lens[0], this.lens[1], this.lens[2], 13); if (u.uView) gl.uniform2f(u.uView, w, h); if (u.uDense) gl.uniform1f(u.uDense, w / this.W); if (u.uPx) gl.uniform1f(u.uPx, cam.px * w / this.W); if (u['uGuard[0]']) gl.uniform4fv(u['uGuard[0]'], new Float32Array(this.boxes.flat())); if (u['uQuiet[0]']) gl.uniform1fv(u['uQuiet[0]'], [0.34, 0.15, 0.15, 0.3, 0.3, 0.35]);
+      const top = new Float32Array([1 / E, 0, 0, 0, 0, 0, -0.02, 0, 0, 1 / E, 0, 0, 0, 0, 0, 1]), use = (q, vp) => { const u = q.u; gl.useProgram(q.p); gl.uniform1f(u.uT, this.T); gl.uniform1f(u.uGrow, this.grow); gl.uniform1f(u.uPress, this.press || 0); if (u['uRot[0]']) gl.uniform1fv(u['uRot[0]'], this.rot); if (u['uRotM[0]']) gl.uniform1fv(u['uRotM[0]'], this.rotM); if (u['uEv[0]']) gl.uniform4fv(u['uEv[0]'], ev); if (u.uN) gl.uniform1i(u.uN, this.ev.length); gl.uniform4f(u.uCur, this.cur[0], this.cur[1], this.cur[2], 70); gl.uniform4f(u.uBall, b.x, b.y, b.z, 4.4); if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, vp); if (u['uRoads[0]']) gl.uniform4fv(u['uRoads[0]'], new Float32Array(this.roads.flat())); if (u.uCanal) gl.uniform2fv(u.uCanal, this.canal); if (u.uPad) gl.uniform3fv(u.uPad, this.pad || [17, -17, 0]); if (u.uEdge) gl.uniform4fv(u.uEdge, this.edge); if (u.uLens) gl.uniform4f(u.uLens, this.lens[0], this.lens[1], this.lens[2], 13); if (u.uView) gl.uniform2f(u.uView, w, h); if (u.uDense) gl.uniform1f(u.uDense, w / this.W); if (u.uPx) gl.uniform1f(u.uPx, cam.px * w / this.W); if (u['uGuard[0]']) gl.uniform4fv(u['uGuard[0]'], new Float32Array(this.boxes.flat())); if (u['uQuiet[0]']) gl.uniform1fv(u['uQuiet[0]'], [0.34, 0.15, 0.15, 0.3, 0.3, 0.35]);
         if (u.uHm) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tMap); gl.uniform1i(u.uHm, 0); gl.uniform1f(u.uE, E); gl.uniform1f(u.uTexel, 2 * E / this.HM); gl.uniform1f(u.uMaxH, 13); gl.uniform3f(u.uSunDir, sun[0], sun[1], sun[2]); gl.uniform3f(u.uSunCol, 1.52, 1.34, 1.08); gl.uniform3f(u.uSkyCol, 0.40, 0.47, 0.56); gl.uniform3fv(u.uCam, cam.eye); } return u; };
       const inst = (m) => { gl.bindVertexArray(m.a); if (m.count) gl.drawArraysInstanced(gl.TRIANGLES, 0, m.n, m.count); else gl.drawArrays(gl.TRIANGLES, 0, m.n); };
-      gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); this.n = (this.n || 0) + 1; if (this.n % 2 || this.still) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.fMap); gl.viewport(0, 0, this.HM, this.HM); gl.clearColor(0, 0.55, 0.53, 0.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); use(P.groundM, top); gl.bindTexture(gl.TEXTURE_2D, null); inst(this.mGround); use(P.blockM, top); gl.bindTexture(gl.TEXTURE_2D, null); inst(this.mBlock); use(P.treeM, top); gl.bindTexture(gl.TEXTURE_2D, null); inst(this.mTree); gl.bindTexture(gl.TEXTURE_2D, this.tMap); gl.generateMipmap(gl.TEXTURE_2D); }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fMs); gl.viewport(0, 0, w, h); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); const [c0, c1] = this.clip || [0, h]; gl.scissor(0, h - c1, w, Math.max(0, c1 - c0)); gl.enable(gl.CULL_FACE); gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2); use(P.blockZ, cam.VP); inst(this.mBlock); gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL); let u = use(P.ball, cam.VP); gl.uniformMatrix3fv(u.uTurn, false, new Float32Array(this.turn)); gl.uniform3fv(u.uSquash, this.squash()); gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.mBall.a); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.mBall.n, 20); gl.enable(gl.CULL_FACE); use(P.tree, cam.VP); inst(this.mTree); use(P.block, cam.VP); inst(this.mBlock); use(P.mote, cam.VP); inst(this.mMote); gl.disable(gl.CULL_FACE); if (this.grow > 0.95) { use(P.bird, cam.VP); inst(this.mBird); } use(P.ground, cam.VP); inst(this.mGround); gl.depthFunc(gl.LESS);
+      gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); this.n = (this.n || 0) + 1;
+      /* The height map is redrawn every other frame. In between, buildings and trees are lit where they stood when it was drawn (aM, uRotM):
+         a roof that has sunk since then would count as shaded by itself, and blink. */
+      if (this.n % 2 || this.still) { this.rotM = this.rot.slice(); [this.mBlock, this.mTree].forEach((m) => { gl.bindBuffer(gl.ARRAY_BUFFER, m.was); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.life); }); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fMap); gl.viewport(0, 0, this.HM, this.HM); gl.clearColor(0, 0.55, 0.53, 0.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); use(P.groundM, top); gl.bindTexture(gl.TEXTURE_2D, null); inst(this.mGround); use(P.blockM, top); gl.bindTexture(gl.TEXTURE_2D, null); inst(this.mBlock); use(P.treeM, top); gl.bindTexture(gl.TEXTURE_2D, null); inst(this.mTree); gl.bindTexture(gl.TEXTURE_2D, this.tMap); gl.generateMipmap(gl.TEXTURE_2D); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fMs); gl.viewport(0, 0, w, h); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); const [c0, c1] = this.clip || [0, h]; gl.scissor(0, h - c1, w, Math.max(0, c1 - c0)); gl.enable(gl.CULL_FACE); gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2); use(P.blockZ, cam.VP); inst(this.mBlock); gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL); use(P.tree, cam.VP); inst(this.mTree); use(P.block, cam.VP); inst(this.mBlock); use(P.mote, cam.VP); inst(this.mMote); gl.disable(gl.CULL_FACE); if (this.grow > 0.95) { use(P.bird, cam.VP); inst(this.mBird); } use(P.ground, cam.VP); inst(this.mGround);
+      /* The ball goes last, blended, so the edge of the moss is soft. uFine: blades per radian, 2.4 pixels apart. */
+      let u = use(P.ball, cam.VP); gl.uniformMatrix3fv(u.uTurn, false, new Float32Array(this.turn)); gl.uniform3fv(u.uSquash, this.squash()); gl.uniform1f(u.uFine, 4.4 * cam.px * Math.min(1.5, window.devicePixelRatio || 1) / 2.4); gl.uniform3fv(u.uEye, cam.eye); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS);
       gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.fMs); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.fRs); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tS); gl.generateMipmap(gl.TEXTURE_2D);
       R.begin(w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); u = P.lens.u; gl.useProgram(P.lens.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tS); gl.uniform1i(u.uS, 0); const k = h / this.H; gl.uniform2f(u.uPx, k / w, k / h); gl.uniform2f(u.uFocus, this.cx / this.W, 1 - this.cy / this.H); gl.uniform4fv(u.uEdge, this.edge); gl.uniform1f(u.uAsp, w / h); gl.uniform1f(u.uK, k); gl.uniform1f(u.uT, this.T % 10); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.enable(gl.DEPTH_TEST);
       this.el.getContext('2d').drawImage(R.cv, 0, 0, w, h, 0, 0, w, h);
